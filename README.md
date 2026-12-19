@@ -2,7 +2,7 @@
 
 Windows 双语字幕练习播放器。看影片、手动分段、盲听重写和对照译文都可以在本机完成。
 
-[构建与运行](#使用与开发)　·　[使用说明](docs/使用说明.txt)　·　[日间界面](docs/images/linea-day.png)　·　[夜间界面](docs/images/linea-night.png)　·　[发版清单](docs/RELEASE.md)
+[构建与运行](#使用与开发)　·　[本地 AI 部署](docs/LOCAL_AI.md)　·　[使用说明](docs/使用说明.txt)　·　[日间界面](docs/images/linea-day.png)　·　[夜间界面](docs/images/linea-night.png)　·　[发版清单](docs/RELEASE.md)
 
 ![Linea 夜间界面](docs/images/linea-night.png)
 
@@ -16,7 +16,7 @@ Windows 双语字幕练习播放器。看影片、手动分段、盲听重写和
 | `assets/` | 图标、字标、示例素材及来源说明 |
 | `scripts/` | 构建、依赖校验、测试、打包和素材生成 |
 | `tests/` | 桌面端、网页端和本地引擎测试及样片生成器 |
-| `docs/` | 使用说明、截图和发版清单 |
+| `docs/` | 使用说明、本地 AI 部署指南、截图和发版清单 |
 | `dist/Linea/` | 当前 Windows x64 程序，由构建脚本生成 |
 | `local-ai/` | 本机 Python 环境、模型、推理程序和识别缓存。不要移动、提交或直接打包 |
 | `build/` | 按需生成的下载缓存、隔离测试环境、临时样片和测试结果 |
@@ -24,7 +24,9 @@ Windows 双语字幕练习播放器。看影片、手动分段、盲听重写和
 
 ## 使用与开发
 
-源码仓库不包含可执行文件、本地模型或个人练习数据。构建完成后打开 `dist/Linea/Linea.exe`。整片识别、翻译、长片波形和片段导出需要另行配置[本地运行环境](docs/RELEASE.md#运行环境与隐私)。
+源码仓库不包含可执行文件、本地模型或个人练习数据。构建完成后打开 `dist/Linea/Linea.exe`。只看影片、写字幕和导出字幕可以跳过 AI 安装。
+
+**首次在 Windows 上安装完整功能，请按[本地 AI 部署指南](docs/LOCAL_AI.md)操作。** 英文识别采用 `Systran/faster-whisper-large-v3`，英译中采用 `unsloth/Qwen3-4B-Instruct-2507-GGUF` 的 `Q4_K_M` 版本。两份权重合计约 5.6 GB，安装后可离线使用。长片波形和片段导出只需配置 Python 运行环境，无需下载模型。
 
 构建需要 Windows x64、PowerShell、Python 3 和 .NET Framework C# 编译器。播放器使用 WebView2 Runtime。首次构建缺少依赖时，脚本从 NuGet 获取固定版本的 WebView2 SDK 并核对文件。
 
@@ -36,7 +38,7 @@ Windows 双语字幕练习播放器。看影片、手动分段、盲听重写和
 .\scripts\package.ps1 -VerifyOnly
 ```
 
-完整测试还会调用本机 AI 环境和 Microsoft Edge。首次运行网页测试前先安装锁定的 Node.js 开发依赖。
+完整测试还会调用[本地 AI 环境](docs/LOCAL_AI.md)和 Microsoft Edge。首次运行网页测试前先安装锁定的 Node.js 开发依赖。
 
 ```powershell
 npm ci --ignore-scripts
