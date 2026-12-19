@@ -1,0 +1,223 @@
+function modal(title){
+ stop();hideAnswer();hideHints();showMenu(false);snap();rebind='';
+ $('panel').querySelector('h2').textContent=title;
+ $('content').replaceChildren();if(!$('panel').open)$('panel').showModal();
+}
+function closePanel(){$('panel').close();rebind=''}
+$('panel').onclose=()=>rebind='';
+$('close').onclick=closePanel;
+$('panel').onclick=e=>{if(e.target===$('panel')&&(e.clientX<$('panel').getBoundingClientRect().left||e.clientX>$('panel').getBoundingClientRect().right||e.clientY<$('panel').getBoundingClientRect().top||e.clientY>$('panel').getBoundingClientRect().bottom))closePanel()};
+function make(tag,text='',cls='',parent=$('content')){
+ const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e
+}
+function action(label,fn,cls='soft',parent){
+ const el=make('button',label,cls,parent);el.onclick=fn;return el;
+}
+function setting(label){const row=make('div','','settingsRow');make('span',label,'',row);return row}
+function choose(label,values,selected,fn){
+ const s=make('select','','',setting(label));s.setAttribute('aria-label',label);
+ for(const [k,t] of Object.entries(values))s.add(new Option(t,k,false,String(selected)===k));
+ s.onchange=()=>fn(s.value);
+}
+function check(label,yes,fn){
+ const c=make('input','','',setting(label));c.type='checkbox';c.checked=yes;c.setAttribute('aria-label',label);c.onchange=()=>fn(c.checked);
+}
+function settings(){
+ modal('偏好设置');
+ choose('外观',{light:'暖纸白',dark:'炭灰',system:'跟随 Windows'},prefs.theme,v=>{prefs.theme=v;applyPrefs()});
+ choose('书写字号',{18:'小',21:'标准',24:'大',27:'特大'},prefs.size,v=>{prefs.size=+v;applyPrefs()});
+ choose('查看字幕与原文',{click:'单击切换',hold:'按住预览'},prefs.hold?'hold':'click',v=>{prefs.hold=v==='hold';applyPrefs()});
+ choose('观影时查看字幕',{pause:'暂停核对',play:'继续播放'},prefs.peekPause?'pause':'play',v=>{prefs.peekPause=v==='pause';applyPrefs()});
+ make('hr');action('自定义快捷键',hotkeys);action('参考字幕与显示语言',()=>library(false));
+ action('还原左右分栏比例',()=>{prefs.width=59;applyPrefs();closePanel()});
+ make('p','进度保存在本机。重回同一段时，点稿纸上方的眼睛可查看最近三版自写字幕。请定期导出字幕。');
+}
+$('prefs').onclick=settings;
+function hotkeys(){
+ modal('快捷键');
+ make('p','听写时，Tab 在播放器、英文框、中文框之间循环。Shift + Tab 反向切换。按住 Alt 查看提示。');
+ make('p','空格在输入框中正常打字。在播放器中播放或暂停。只有手动打点会新增标记。');
+ make('p',prefs.keys.reveal+' 在看影片时显示画面下方的字幕，写字幕时在草稿下方显示参考。');
+ make('p','展开波形后，拖动上方的标记，或选中后用 ← → 移动 0.1 秒。按住 Shift 可微调 0.01 秒。双击标记可输入时间或删除。');
+ make('p','Ctrl + Z 撤销标记编辑，Ctrl + Shift + Z 重做。在输入框里只影响文字。');
+ for(const [k,t] of Object.entries(keyNames)){
+  const row=setting(t);
+  const b=action(prefs.keys[k],()=>{
+   if(rebind){hotkeys();return}
+   rebind=k;b.textContent='按下新键…';b.classList.add('keyTarget')
+  },'soft',row);
+ }
+ action('恢复默认键位',()=>{prefs.keys={...defaultKeys};applyPrefs();hotkeys()});
+}
+$('keys').onclick=hotkeys;
+function keyLabel(e){
+ let c=e.code.replace(/^Key|^Digit/,'');if(c.startsWith('Control')||c.startsWith('Shift')||c.startsWith('Alt')||c.startsWith('Meta'))return '';
+ if(c==='BracketLeft')c='[';if(c==='BracketRight')c=']';
+ return [e.ctrlKey?'Ctrl':'',e.altKey?'Alt':'',e.shiftKey?'Shift':'',c].filter(Boolean).join('+');
+}
+let hintTimer=0;
+function hideHints(){
+ clearTimeout(hintTimer);hintTimer=0;
+ $('hintStrip').setAttribute('aria-hidden','true');
+}
+function queueHints(){
+ if(hintTimer||!$('actions').hidden)return;
+ $('revealHint').textContent=document.body.classList.contains('writing')?'原文':'字幕';
+ hintTimer=setTimeout(()=>$('hintStrip').setAttribute('aria-hidden','false'),245);
+}
+document.addEventListener('visibilitychange',hideHints);
+document.addEventListener('fullscreenchange',hideHints);
+window.addEventListener('blur',hideHints);
+const cmds={play:toggle,back:previousMark,forward:nextMark,
+ reveal:()=>document.body.classList.contains('writing')?showAnswer():window.screenCaptions.toggle(),
+ skip,confirm:confirmLine,mark:()=>$('mark').click(),fullscreen:()=>$('fullscreen').click()};
+function cycleFocus(reverse){
+ const targets=[$('play'),$('en'),$('zh')];
+ const at=Math.max(0,targets.indexOf(document.activeElement));
+ const target=targets[(at+(reverse?2:1))%3];
+ if(target===$('play'))closeWriting();
+ else openWriting(target);
+ const rect=target.getBoundingClientRect();
+ if(rect.top<0||rect.bottom>innerHeight)target.scrollIntoView({block:'nearest'});
+}
+window.addEventListener('keydown',e=>{
+ if(e.isComposing||e.keyCode===229||e.metaKey)return;
+ if(e.code==='Tab'){
+  if(e.altKey||e.ctrlKey||$('panel').open||!ready||!$('actions').hidden)return;
+  e.preventDefault();if(!e.repeat)cycleFocus(e.shiftKey);
+  return;
+ }
+ const combo=keyLabel(e);
+ if(rebind){
+  if(!combo)return;
+  e.preventDefault();
+  if(e.code==='Escape'){hotkeys();return}
+  if(combo!==defaultKeys[rebind]&&(['Shift+Enter','Alt+F4','Alt+Tab','Ctrl+W','Ctrl+T','Ctrl+R','Ctrl+N','Ctrl+L','Ctrl+S','Ctrl+V','Ctrl+C','Ctrl+X','Ctrl+Z','Ctrl+A','Ctrl+P','Ctrl+F','Ctrl+Shift+T','Ctrl+Tab','F5','F11','F12','Tab'].includes(combo)||(!e.ctrlKey&&!e.altKey&&!/^F\d+$/.test(combo)&&combo!=='Enter'))){toast('请使用功能键或带 Ctrl、Alt 的组合键，避开系统快捷键。');return}
+  if(Object.entries(prefs.keys).some(([k,v])=>k!==rebind&&v===combo)){toast('该快捷键已被使用');return}
+  prefs.keys[rebind]=combo;applyPrefs();hotkeys();return
+ }
+ if($('panel').open||!ready)return;
+ if(e.key==='Alt'){e.preventDefault();if(!e.repeat)queueHints();return}
+ if(e.altKey&&$('hintStrip').getAttribute('aria-hidden')==='true')hideHints();
+ const editing=document.activeElement===$('en')||document.activeElement===$('zh');
+ if(editing&&e.code==='Space'&&!e.ctrlKey&&!e.altKey)return;
+ if(e.code==='Escape'){showMenu(false);hideAnswer();return}
+ const k=Object.keys(prefs.keys).find(k=>prefs.keys[k]===combo);
+ if(!k)return;
+ if(combo==='Enter'&&document.activeElement?.tagName==='BUTTON')return;
+ e.preventDefault();if(e.repeat)return;
+ if(k==='reveal')hideHints();
+ cmds[k]();if(k==='reveal'&&prefs.hold)holdKey={code:e.code,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey};
+});
+window.addEventListener('keyup',e=>{
+ if(e.key==='Alt')hideHints();
+ if(holdKey&&(holdKey.code===e.code||holdKey.alt&&e.key==='Alt'||holdKey.ctrl&&e.key==='Control'||holdKey.shift&&e.key==='Shift'))hideAnswer();
+});
+function joinRows(a={},b={}){
+ const join=(x={},y={})=>({en:[x.en,y.en].filter(Boolean).join(' '),zh:[x.zh,y.zh].filter(Boolean).join(' '),seq:Math.max(x.seq||0,y.seq||0)||undefined});
+ const older=Array.from({length:Math.max(a.older?.length||0,b.older?.length||0)},(_,i)=>join(a.older?.[i],b.older?.[i]));
+ return {...join(a,b),older,ok:false,seen:!!(a.seen||b.seen)};
+}
+function editMarker(index){
+ if(index<1||!proj.points[index])return;modal('编辑标记 '+pad(index));
+ const point=proj.points[index],min=proj.points[index-1].t+.09,max=(proj.points[index+1]?.t??duration)-.09;
+ let pos=point.t;
+ make('p','调整这两段的交界时间。所有轮次共用标记，草稿分别保留。');
+ const r=make('div','','row');let box;
+ const change=v=>{pos=+clamp(v,min,max).toFixed(3);box.value=pos.toFixed(3)};
+ action('− 0.1 秒',()=>change(pos-.1),'soft',r);box=make('input','','',r);box.type='number';box.step='.1';box.value=pos.toFixed(3);box.setAttribute('aria-label','结束时间（秒）');box.onchange=()=>change(+box.value);
+ action('+ 0.1 秒',()=>change(pos+.1),'soft',r);
+ action('应用并重听',()=>{window.markerTools.adjust(index,pos);idx=index-1;closePanel();render();snap();run(start(),end())},'primary');
+ action('删除标记，合并相邻两段',()=>{
+  window.markerTools.remove(index);closePanel();render();snap();
+ });
+}
+function loadRound(i){
+ snap();stop();round=i;proj.round=i;idx=clamp(current().idx,0,proj.points.length-1);
+ window.markerTools.clearSelection();watching=false;hideAnswer();revisions.enter(true);player.currentTime=current().pos;render();snap();closePanel();
+}
+$('round').onclick=()=>{
+ modal('练习轮次');
+ make('p','新一轮从片头开始，沿用已有标记。每次回到某段都从空白开始，点稿纸上方的眼睛查看最近三版译文。');
+ proj.rounds.forEach((r,i)=>{
+  const n=Object.values(r.rows).filter(d=>d.ok).length;
+  action('第 '+(i+1)+' 轮　·　已确认 '+n+' 段'+(i===round?'　当前':''),()=>loadRound(i),i===round?'picked':'soft');
+ });
+ action('＋　新一轮盲听',()=>{proj.rounds.push({rows:{},pos:0,idx:0});loadRound(proj.rounds.length-1)},'primary');
+};
+function library(video=true){
+ modal(video?'影片与字幕':'字幕轨道');
+ if(video){
+  make('p','当前影片　'+name);
+  action('选择本地视频…',()=>$('pickVideo').click(),'primary');
+  make('p','建议使用浏览器支持的 MP4 或 WebM。先打开影片，再加载与它对应的字幕文件。');
+  if(player!==sample)action('返回《海岸列车》示例',()=>openMedia(null));
+  make('hr');
+ }
+ for(const lang of ['En','Zh']){
+  const label=(lang==='En'?'英文':'中文'),prop=lang.toLowerCase();
+  action(label+'字幕　·　'+(proj[prop+'Name']||'选择 SRT / VTT 文件…'),()=>$('pick'+lang).click());
+  check('观影时显示'+label,proj['show'+lang],v=>{proj['show'+lang]=v;render();snap()});
+ }
+ make('p','播放器中的 CC 控制影片字幕。开始输入时会自动隐藏字幕。点「查看原文」可对照当前段落。');
+ action('完成',closePanel,'primary');
+}
+$('open').onclick=$('title').onclick=()=>library(true);$('tracks').onclick=()=>library(false);
+function openMedia(f){
+ stop();snap();closePanel();hideAnswer();ready=false;importID++;
+ if(mediaURL){movie.removeAttribute('src');movie.load();URL.revokeObjectURL(mediaURL);mediaURL=null}
+ file=f;player=f?movie:sample;name=f?f.name.replace(/\.[^.]+$/,''):'海岸列车';key=f?['video',f.name,f.size,f.lastModified].join('-'):'sample';
+ timeline.reset();player.muted=false;$('volume').innerHTML=icon('sound');
+ if(!f){duration=sample.duration||14.051;resetProject();return}
+ const session=importID;
+ movie.onloadedmetadata=()=>{if(importID!==session)return;duration=movie.duration;if(!Number.isFinite(duration)||!duration){movie.onerror();return}resetProject();toast('可从影片名称旁的菜单加载字幕')};
+ movie.onerror=()=>{if(session!==importID)return;openMedia(null);toast('当前浏览器无法解码这部影片，已返回示例。请尝试 MP4 或 WebM。')};
+ mediaURL=URL.createObjectURL(f);movie.src=mediaURL;movie.load();
+}
+$('pickVideo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openMedia(f)};
+function parseSubs(text){
+ const lines=text.replace(/^\uFEFF/,'').replace(/\r/g,'').split('\n'),out=[];
+ const secs=x=>x.replace(',','.').split(':').reduce((a,v)=>60*a+Number(v),0);
+ for(let i=0;i<lines.length;i++){
+  const m=lines[i].match(/^\s*((?:\d+:)?\d{1,2}:\d\d[.,]\d+)\s*-->\s*((?:\d+:)?\d{1,2}:\d\d[.,]\d+)/);if(!m)continue;
+  const s=secs(m[1]),e=secs(m[2]);let rows=[];
+  while(i+1<lines.length&&lines[i+1].trim()&&!lines[i+1].includes('-->'))rows.push(lines[++i]);
+  const t=rows.join(' ').replace(/<[^>]*>|\{\\[^}]*\}/g,'').trim();
+  if(t&&e>s)out.push({s,e,t});
+ }
+ return out.sort((a,b)=>a.s-b.s);
+}
+for(const lang of ['En','Zh'])$('pick'+lang).onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const session=importID;
+ try{
+  if(f.size>8e6)throw Error();
+  const bytes=await f.arrayBuffer();let text=new TextDecoder().decode(bytes);
+  if(text.includes('\uFFFD'))text=new TextDecoder('gb18030').decode(bytes);
+  const list=parseSubs(text);if(session!==importID)return;
+  if(!list.length)throw Error();
+  const k=lang.toLowerCase();proj[k]=list;proj[k+'Name']=f.name;proj['show'+lang]=true;
+  snap();library(false);toast('已导入 '+list.length+' 条参考字幕');
+ }catch{toast('无法读取这份字幕，请检查 SRT / VTT 格式。')}
+};
+function srtTime(t){const n=Math.round(t*1000);return pad(Math.floor(n/3600000))+':'+pad(Math.floor(n/60000)%60)+':'+pad(Math.floor(n/1000)%60)+','+String(n%1000).padStart(3,'0')}
+function download(type,only){
+ let list=[];
+ proj.points.forEach((p,i)=>{
+  let r=revisions.latest(p.id);if(!r||only&&!r.ok)return;
+  const line=[type!=='中文'?r.en:'',type!=='英文'?r.zh:''].filter(t=>t&&t.trim()).map(s=>s.trim().replace(/\n+/g,'\n')).join('\n');
+  if(line)list.push([list.length+1,srtTime(p.t)+' --> '+srtTime(proj.points[i+1]?.t??duration),line].join('\r\n'));
+ });
+ if(!list.length){toast('还没有符合条件的自写字幕。');return}
+ const url=URL.createObjectURL(new Blob(['\uFEFF'+list.join('\r\n\r\n')+'\r\n'],{type:'text/plain;charset=utf-8'}));
+ let a=document.createElement('a');a.href=url;a.download=name+'-最新-'+type+'.srt';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);closePanel();
+}
+$('export').onclick=()=>{
+ modal('导出最新字幕');
+ make('p','跨轮次取每段最后一次写下的内容。空白回访、旧版译文和参考答案都不会写入文件。');
+ let only=false;check('只导出已确认的段落',false,v=>only=v);
+ for(const type of ['双语','英文','中文'])action(type+'字幕　·　SRT',()=>download(type,only));
+};
+applyPrefs();
+if(sample.readyState>=1){duration=sample.duration;resetProject()}
+else sample.onloadedmetadata=()=>{if(player===sample){duration=sample.duration;resetProject()}};

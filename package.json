@@ -1,0 +1,13 @@
+{
+  "name": "linea-desktop",
+  "private": true,
+  "description": "Local tooling for Linea on Windows",
+  "scripts": {
+    "build": "powershell.exe -NoProfile -File scripts/build.ps1",
+    "test": "powershell.exe -NoProfile -File scripts/test.ps1 -Suite All",
+    "icons": "node scripts/brand.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

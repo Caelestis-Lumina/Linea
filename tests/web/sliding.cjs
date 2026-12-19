@@ -1,0 +1,41 @@
+const {chromium}=require('playwright'),{pathToFileURL}=require('url'),assert=require('assert/strict');
+(async()=>{
+ require('child_process').execFileSync('local-ai/py/Scripts/python.exe',['-I','tests/fixtures/long-wave.py'],{windowsHide:true});
+ const b=await chromium.launch({channel:'msedge',headless:true,args:['--mute-audio']});
+ try{
+  const p=await b.newPage({viewport:{width:1370,height:850}});
+  p.setDefaultTimeout(5500);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const ev=s=>p.evaluate(s),wait=ms=>p.waitForTimeout(ms);
+  await p.goto(pathToFileURL('build/tests/host/studio.html').href);await p.waitForFunction(()=>ready);
+  await p.setInputFiles('#pickVideo','build/tests/long-wave.mp4');
+  await p.waitForFunction(()=>ready&&player===movie);
+  await ev("proj.points=[{id:0,t:0},{id:1,t:12},{id:2,t:56},{id:3,t:87},{id:4,t:130}];idx=2;player.currentTime=75;render()");
+  await p.click('#wavebutton');await wait(330);
+  const status=()=>ev("[timeline.left(),timeline.right(),player.currentTime,timeline.dragging()]");
+  assert.deepEqual(await status(),[45,105,75,false]);
+  assert.equal(await ev("$('ticks').childElementCount"),2);
+  const r=await p.locator('#track').boundingBox(),y=r.y+r.height-6;
+  const move=(scale,yy=y)=>p.mouse.move(r.x+scale*r.width,yy);
+  const hit=await p.locator('#ticks b[data-index="3"]').boundingBox();
+  await p.mouse.move(hit.x+hit.width/2,hit.y+6);await p.mouse.down();
+  await p.mouse.move(hit.x+hit.width/2+r.width*.1,hit.y+6);await p.mouse.up();
+  assert(Math.abs(await ev('proj.points[3].t')-93)<.2);
+  assert.deepEqual(await status(),[45,105,75,false]);await p.keyboard.press('Control+z');
+  await move(.5);await p.mouse.down();await move(1.03);
+  await wait(800);let first=await status();console.log('right',first);assert(first[0]>50&&first[2]>110&&first[3]);
+  await wait(650);let second=await status();assert(second[0]>first[0]+5);assert(Math.abs(second[1]-second[2])<.01);
+  await move(.5);await wait(80);let middle=await status();await wait(300);
+  assert.deepEqual(middle,await status());assert(Math.abs(middle[0]+30-middle[2])<.1);
+  await move(-.05);await wait(720);let back=await status();console.log('left',back);assert(back[0]<second[0]-5);assert(Math.abs(back[0]-back[2])<.01);
+  await p.mouse.up();let frozen=await status();await wait(430);assert.deepEqual(await status(),frozen);
+  assert(!frozen[3]);assert.deepEqual(await ev('proj.points.map(p=>p.t)'),[0,12,56,87,130]);
+  await ev("jump(0)");assert.deepEqual(await status(),[0,60,0,false]);
+  await move(.5);await p.mouse.down();await move(-.02);await wait(250);await p.mouse.up();assert.deepEqual(await status(),[0,60,0,false]);
+  await ev("player.currentTime=duration-1;paint()");await wait(150);
+  await move(.5);await p.mouse.down();await move(1.04);await wait(210);await p.mouse.up();
+  assert(Math.abs((await status())[2]-await ev('duration'))<.01);
+  await p.click('#wavebutton');assert.equal(await ev("timeline.span()===duration&&+$('seek').min===0"),true);
+  assert.deepEqual(errors,[]);console.log('PASS sliding left, right, stop, clamp, marks, whole-movie seek');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

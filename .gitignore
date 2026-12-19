@@ -1,0 +1,24 @@
+# Generated files and machine-local data
+/build/
+/dist/
+/releases/
+/local-ai/
+/node_modules/
+__pycache__/
+*.py[cod]
+*.log
+*.bak
+*.partial
+*.part
+*.progress
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+*.gguf
+*.lnk
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vs/

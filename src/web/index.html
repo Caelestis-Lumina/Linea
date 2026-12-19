@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'">
+<title>Linea</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,__ICON__">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="ambient" aria-hidden="true"><canvas width="28" height="16"></canvas><canvas width="28" height="16"></canvas></div>
+<header>
+<div class="brand" title="Linea">__WORDMARK__</div>
+<span class="divider"></span>
+<button id="title" class="quiet" title="影片与字幕"><span id="filename">海岸列车</span><i data-i="down"></i></button>
+<div class="tools">
+<button id="open" class="soft" title="打开本地影片和字幕"><i data-i="folder"></i><span>打开影片</span></button>
+<button id="theme" title="切换明暗主题" aria-label="切换明暗主题"><i data-i="moon"></i></button>
+<button id="prefs" title="偏好设置" aria-label="偏好设置"><i data-i="sliders"></i></button>
+<button id="more" aria-label="更多" title="更多" aria-expanded="false"><i data-i="more"></i></button>
+</div>
+</header>
+<main>
+<div id="workspace">
+<section id="view">
+<div id="media">
+<img id="art" src="data:image/png;base64,__COVER__" alt="黄昏时，海边车站停靠着一列火车">
+<audio id="sample" preload="auto" src="data:audio/wav;base64,__AUDIO__"></audio>
+<video id="movie" playsinline hidden></video>
+<div id="tag">示例音频</div>
+<div id="subtitles"><span id="subEn"></span><span id="subZh"></span></div>
+<div id="peek" hidden><span id="peekEn" lang="en"></span><span id="peekZh" lang="zh-CN"></span><small id="peekNote"></small></div>
+</div>
+<div id="dock">
+<div class="bar">
+<span id="time">00:00</span>
+<div id="track" tabindex="-1" role="group" aria-label="波形与标记">
+<canvas id="wave" hidden></canvas>
+<div id="rail"></div><div id="region"></div><div id="ticks"></div><div id="needle"></div>
+<output id="markTip" hidden></output>
+<output id="seekTip" hidden></output>
+<input type="range" min="0" max="14" step="0.001" value="0" id="seek" aria-label="播放进度">
+</div>
+<span id="duration">00:14</span>
+</div>
+<div class="transport">
+<div class="cluster">
+<button id="play" title="播放 / 暂停"><i data-i="play"></i></button>
+<button id="replay" title="重听" aria-label="重听"><i data-i="replay"></i></button>
+<button id="skip" aria-label="跳过"><i data-i="skip"></i></button>
+<button id="volume" title="静音 / 恢复声音" aria-label="静音"><i data-i="sound"></i></button>
+</div>
+<div class="cluster">
+<button id="study" title="写字幕" aria-label="写字幕"><i data-i="pen"></i>写字幕<kbd>Tab</kbd></button>
+<button id="mark" title="在播放头位置添加分段点"><i data-i="flag"></i><span>打点</span></button>
+<button id="wavebutton" class="quiet" title="音频波形与标记" aria-label="音频波形与标记"><i data-i="audio"></i></button>
+<button id="speed" title="切换播放速度">1.0×</button>
+<button id="watch" title="显示或隐藏影片字幕" aria-label="显示或隐藏影片字幕"><i data-i="cc"></i></button>
+<button id="fullscreen" title="全屏" aria-label="全屏"><i data-i="expand"></i></button>
+</div>
+</div>
+</div>
+</section>
+<div id="split" role="separator" aria-label="拖动调整影片宽度" aria-orientation="vertical" tabindex="0"></div>
+<section id="write">
+<div class="segment">
+<div class="segInfo"><i data-i="pen"></i><h1 id="segment">第 01 段</h1><span id="span"></span></div>
+<div class="cluster"><button id="history" aria-controls="historyList" aria-expanded="false" aria-label="查看我的历史译文" title="查看我的历史译文"><i data-i="eyeOff"></i></button><button id="prev" aria-label="上一段" title="上一段"><i data-i="left"></i></button><button id="next" aria-label="下一段" title="下一段"><i data-i="right"></i></button><button id="collapse" aria-label="收起" title="收起"><i data-i="close"></i></button></div>
+</div>
+<section id="historyList" hidden aria-label="我的历史译文"></section>
+<div class="paper">
+<label class="field">
+<span>英文 <kbd id="tabGuide">Tab</kbd></span>
+<textarea id="en" lang="en" spellcheck="false" autocomplete="off" autocorrect="off" placeholder="写下听到的台词…" aria-label="英文听写"></textarea>
+</label>
+<label class="field">
+<span>中文</span>
+<textarea id="zh" lang="zh-CN" autocomplete="off" placeholder="写下你的翻译…" aria-label="中文翻译"></textarea>
+</label>
+</div>
+<div id="reference">
+<div class="refControls"><button id="reveal"><i data-i="eye"></i><span>查看原文</span><kbd></kbd></button>
+<button hidden id="aiRef" title="本机处理，仅供参考">AI 参考</button>
+<button id="revealType" title="切换单击查看与按住预览"><span>单击查看</span><i data-i="swap"></i></button></div>
+<div id="answers" hidden><div id="ansSource" hidden></div><div id="ansEn"></div><div id="ansZh"></div></div>
+</div>
+<div class="confirmBar">
+<span id="state"></span>
+<button id="confirm" class="primary"><span>确认本段</span><i data-i="return"></i></button>
+</div>
+</section>
+</div>
+</main>
+<footer id="actions" hidden>
+<button hidden id="aiMenu"><i data-i="audio"></i><span>整片英文识别</span></button>
+<button id="tracks"><i data-i="cc"></i>字幕轨道</button>
+<button id="round"><i data-i="layers"></i><span>第 1 轮</span><i data-i="down"></i></button>
+<span id="counter"></span>
+<button hidden id="clipMenu"><i data-i="cut"></i><span>导出片段</span></button>
+<button id="export"><i data-i="download"></i>导出字幕</button>
+<span class="divider"></span>
+<button id="keys"><i data-i="keyboard"></i>快捷键</button>
+</footer>
+<dialog id="panel"><div class="dialogHead"><h2></h2><button id="close" title="关闭" aria-label="关闭"><i data-i="close"></i></button></div><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="hintStrip" aria-hidden="true">
+<span><kbd>Tab</kbd> 切换</span>
+<span><kbd data-hint="back"></kbd> 回听</span>
+<span><kbd data-hint="forward"></kbd> 下一段</span>
+<span><kbd data-hint="mark"></kbd> 打点</span>
+<span><kbd data-hint="reveal"></kbd> <b id="revealHint">原文</b></span>
+<span><kbd data-hint="skip"></kbd> 跳过</span>
+<span><kbd data-hint="fullscreen"></kbd> 全屏</span>
+</div>
+<input type="file" id="pickVideo" accept="video/*,.mkv,.mp4,.webm,.mov" hidden>
+<input type="file" id="pickEn" accept=".srt,.vtt" hidden>
+<input type="file" id="pickZh" accept=".srt,.vtt" hidden>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
