@@ -23,6 +23,7 @@ try {
     Copy-Item -LiteralPath 'assets\sample\coast-evening.png' -Destination (Join-Path $engine 'coast.png') -Force
     Copy-Item -LiteralPath 'assets\sample\coast.wav' -Destination $engine -Force
     Copy-Item -LiteralPath 'docs\使用说明.txt' -Destination $target -Force
+    Copy-Item -LiteralPath 'LICENSE' -Destination (Join-Path $target 'Linea-LICENSE.txt') -Force
     $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     $flags=@('/nologo','/target:winexe','/platform:x64','/codepage:65001','/win32icon:assets\brand\app.ico',
              '/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.Web.Extensions.dll',

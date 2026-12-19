@@ -55,3 +55,9 @@ npm ci --ignore-scripts
 - 当前电脑的练习进度保存在 `%LOCALAPPDATA%\Tingye\WebView`。这个兼容目录和旧存储键仍由 Linea 使用，清理旧程序时应保留。
 - 本机运行环境位于根目录 `local-ai/`。桌面程序优先使用与可执行文件相邻的 `local-ai/`，在此工程内也会自动找到根目录的环境。缓存不参与版本打包。
 - 修改代码请在 `src/` 下进行。构建会重新生成运行目录内的页面和引擎脚本。
+
+## 许可证
+
+除另有说明外，Linea 项目采用 [Apache License 2.0](LICENSE)（`Apache-2.0`）。Windows 发行包中的协议全文见 `Linea-LICENSE.txt`。
+
+第三方代码、模型、运行库及其他第三方素材仍适用各自的许可证。详见[第三方声明](docs/THIRD_PARTY.md)。

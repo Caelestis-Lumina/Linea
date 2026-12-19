@@ -1,6 +1,7 @@
 Linea.exe
 studio.html
 使用说明.txt
+Linea-LICENSE.txt
 LICENSE.txt
 NOTICE.txt
 Microsoft.Web.WebView2.Core.dll
