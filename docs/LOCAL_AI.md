@@ -28,11 +28,11 @@
 
 ### A. 从源码构建
 
-如果已经有源码，在包含 `README.md` 和 `scripts` 的项目根目录打开 PowerShell。如果尚未下载，请用有仓库访问权的 Git 账号克隆。
+如果已经有源码，在包含 `README.md` 和 `scripts` 的项目根目录打开 PowerShell。如果尚未下载，可直接克隆公开仓库。
 
 ```powershell
-git clone https://github.com/Caelestis-Lumina/IELTS_tool.git
-Set-Location .\IELTS_tool
+git clone https://github.com/Caelestis-Lumina/Linea.git
+Set-Location .\Linea
 ```
 
 检查 .NET Framework C# 编译器并构建。首次构建会从 NuGet 获取并校验 WebView2 SDK。
@@ -147,7 +147,7 @@ local-ai\
 .\scripts\test.ps1 -Suite Clips
 ```
 
-对应输出应包含 `PASS AI`、`PASS Wave` 和 `PASS Clips`。若 AI 测试失败，先查看 `build\tests\host\ai-result.txt` 或终端里的错误。低速机器可能触发自动测试超时，可用短片手动复核。更多测试见[项目说明](../README.md#使用与开发)。
+对应输出应包含 `PASS AI`、`PASS Wave` 和 `PASS Clips`。若 AI 测试失败，先查看 `build\tests\host\ai-result.txt` 或终端里的错误。低速机器可能触发自动测试超时，可用短片手动复核。更多测试见[中文版项目说明](../README.zh-CN.md#从源码构建)。
 
 ## 常见问题
 

@@ -1,6 +1,6 @@
 # Linea 的 Windows 安装器
 
-项目仓库为 [Caelestis-Lumina/IELTS_tool](https://github.com/Caelestis-Lumina/IELTS_tool)。安装包在本地生成，维护者可以按需发布到[同仓库的 Releases](https://github.com/Caelestis-Lumina/IELTS_tool/releases)。
+项目仓库为 [Caelestis-Lumina/Linea](https://github.com/Caelestis-Lumina/Linea)。安装包在本地生成，维护者可以按需发布到[同仓库的 Releases](https://github.com/Caelestis-Lumina/Linea/releases)。
 
 ## 在新电脑上安装
 

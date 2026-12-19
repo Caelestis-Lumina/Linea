@@ -72,7 +72,7 @@ $('credits').onclick=()=>{
   copy.setAttribute('aria-label','复制仓库地址 '+url);
  }
  make('strong','Linea 项目仓库');
- repo($('content'),'https://github.com/Caelestis-Lumina/IELTS_tool');
+ repo($('content'),'https://github.com/Caelestis-Lumina/Linea');
  make('p','感谢以下项目的作者、维护者和贡献者。点击地址即可复制。');
  const box=make('div','','credits'),search=make('input','','',box),list=make('div','','',box);
  search.type='search';search.placeholder='搜索项目或许可证';search.setAttribute('aria-label',search.placeholder);

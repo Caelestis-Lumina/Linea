@@ -11,7 +11,7 @@ from urllib.error import HTTPError
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'installer'))
 import provision as p
 
-RELEASE = 'https://github.com/Caelestis-Lumina/IELTS_tool/releases/download/v1.2.3/'
+RELEASE = 'https://github.com/Caelestis-Lumina/Linea/releases/download/v1.2.3/'
 UPSTREAM = 'https://example.invalid/'
 
 

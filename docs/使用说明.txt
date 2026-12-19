@@ -3,7 +3,7 @@
 打开
 双击「Linea.exe」。程序沿用本机已有的练习进度和设置。请保留与程序同目录的网页、依赖文件及 engine 文件夹。普通播放和字幕编辑无需安装模型。安装版会在安装时配置波形、片段导出、识别和翻译环境。源码版与基础 ZIP 包需另行配置。源码版使用工程根目录的 local-ai，安装版和独立基础包使用 Linea.exe 旁的 local-ai。
 Windows 安装步骤见仓库内的 docs/LOCAL_AI.md（请优先使用与程序版本对应的文档）。
-https://github.com/Caelestis-Lumina/IELTS_tool/blob/main/docs/LOCAL_AI.md
+https://github.com/Caelestis-Lumina/Linea/blob/main/docs/LOCAL_AI.md
 
 窗口操作
 拖动顶栏空白处可移动窗口，双击可最大化或还原。右侧依次是最小化、最大化或还原、关闭。Alt + F 单独切换影片全屏。

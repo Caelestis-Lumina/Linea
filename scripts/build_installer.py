@@ -20,7 +20,7 @@ sys.path.insert(0, str(SOURCE))
 from provision import fetch, valid, unpack_wheel
 
 PART = 1024 ** 3
-REPO = 'https://github.com/Caelestis-Lumina/IELTS_tool/releases/download/'
+REPO = 'https://github.com/Caelestis-Lumina/Linea/releases/download/'
 
 
 def get(path, spec):

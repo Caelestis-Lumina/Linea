@@ -24,7 +24,7 @@ try{
  };
  const dayCursors=await pointers();
  await click('more');await click('credits');
- const project='https://github.com/Caelestis-Lumina/IELTS_tool';
+ const project='https://github.com/Caelestis-Lumina/Linea';
  const address=p.getByText(project,{exact:true});
  assert(await address.isVisible());
  await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async s=>{window.copiedText=s}}})});
