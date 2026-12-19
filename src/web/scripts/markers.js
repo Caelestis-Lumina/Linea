@@ -12,9 +12,9 @@
   const i=selected===null?-1:proj.points.findIndex(p=>p.id===selected);
   const old=ticks.querySelector('.picked');
   if(old)old.classList.remove('picked');
-  if(i>0&&track.classList.contains('expanded')){
-   tick(i)?.classList.add('picked');
-   track.setAttribute('aria-label','标记 '+i+'，'+stamp(proj.points[i].t)+'。左右键微调。');
+  if(i>0&&track.classList.contains('expanded')&&tick(i)){
+   tick(i).classList.add('picked');
+   track.setAttribute('aria-label','标记 '+i+'，'+stamp(proj.points[i].t)+'。左右键微调，Delete 删除并合并相邻两段。');
   }else track.setAttribute('aria-label','波形与标记');
  }
  function clearSelection(){
@@ -60,8 +60,34 @@
   topology(cmd,true);remember(cmd);
  }
  function remove(i){
+  clearTip();hideAnswer();
+  if(repeatEnd!==null&&Math.abs(repeatEnd-proj.points[i].t)<.001)repeatEnd=null;
   const cmd={kind:'remove',i,point:proj.points[i],oldIdx:idx};
   topology(cmd,false);remember(cmd);
+  render();snap();revealPlayer();
+  toast('已合并相邻两段　Ctrl + Z 撤销');
+ }
+ function requestRemove(i){
+  const point=proj.points[i],left=proj.points[i-1],panel=$('panel');
+  if(i<1||!point||!left)return;
+  const commit=()=>{
+   if(panel.open)closePanel();
+   if(proj.points[i]===point&&proj.points[i-1]===left)remove(i);
+  };
+  // The writing fields can be blank even if both sides have saved revisions.
+  if(!revisions.latest(left.id)||!revisions.latest(point.id)){commit();return}
+  const fromTrack=document.activeElement===track;
+  modal('合并这两段吗？');
+  make('p','第 '+pad(i)+' 段和第 '+pad(i+1)+' 段都有自写字幕。删除标记后，各轮的相邻内容会按先后合并，合并后保留最近三版。');
+  const buttons=make('div','','row mergeActions');
+  const cancel=action('取消',closePanel,'soft',buttons);
+  action('删除标记并合并',commit,'primary',buttons);
+  cancel.focus({preventScroll:true});
+  if(fromTrack)panel.addEventListener('close',()=>{
+   if(!panel.open&&proj.points[i]===point&&track.classList.contains('expanded')){
+    track.focus({preventScroll:true});selected=point.id;paintSelection();
+   }
+  },{once:true});
  }
  function shift(point,t){
   if(repeatEnd!==null&&Math.abs(repeatEnd-point.t)<.001)repeatEnd=t;
@@ -209,7 +235,12 @@
   }
   if(e.ctrlKey||document.activeElement!==track||selected===null||!track.classList.contains('expanded'))return;
   const i=proj.points.findIndex(p=>p.id===selected);
-  if(i<1)return;
+  if(i<1||!tick(i)?.classList.contains('picked'))return;
+  if(e.key==='Delete'&&!e.shiftKey){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!e.repeat)requestRemove(i);
+   return;
+  }
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
    e.preventDefault();e.stopImmediatePropagation();
    adjust(i,proj.points[i].t+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?.01:.1));
@@ -220,5 +251,5 @@
  document.addEventListener('fullscreenchange',()=>{finish(false);clearTip()});
  window.addEventListener('resize',()=>{finish(false);clearTip()});
  new MutationObserver(()=>{if(hot&&!hot.isConnected){finish(false);clearTip()}}).observe(ticks,{childList:true});
- window.markerTools={reset,insert,remove,adjust,clearSelection,paintSelection};
+ window.markerTools={reset,insert,requestRemove,adjust,clearSelection,paintSelection};
 })();

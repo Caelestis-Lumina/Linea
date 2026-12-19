@@ -1,0 +1,13 @@
+Linea.exe
+studio.html
+使用说明.txt
+LICENSE.txt
+NOTICE.txt
+Microsoft.Web.WebView2.Core.dll
+Microsoft.Web.WebView2.WinForms.dll
+WebView2Loader.dll
+engine/worker.py
+engine/waveform.py
+engine/clip.py
+engine/coast.wav
+engine/coast.png

@@ -9,7 +9,18 @@
 <style>/*CSS*/</style>
 </head>
 <body>
-<div id="ambient" aria-hidden="true"><canvas width="28" height="16"></canvas><canvas width="28" height="16"></canvas></div>
+<div id="ambient" aria-hidden="true">
+ <div class="wash"><canvas width="28" height="16"></canvas><canvas width="28" height="16"></canvas></div>
+ <canvas id="flow" width="72" height="44"></canvas>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <filter id="glassBend" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+   <feImage id="rimMap" x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="rim"/>
+   <feDisplacementMap in="SourceGraphic" in2="rim" scale="42" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+ </defs>
+</svg>
 <header>
 <div class="brand" title="Linea">__WORDMARK__</div>
 <span class="divider"></span>
@@ -19,6 +30,11 @@
 <button id="theme" title="切换明暗主题" aria-label="切换明暗主题"><i data-i="moon"></i></button>
 <button id="prefs" title="偏好设置" aria-label="偏好设置"><i data-i="sliders"></i></button>
 <button id="more" aria-label="更多" title="更多" aria-expanded="false"><i data-i="more"></i></button>
+</div>
+<div id="windowControls" aria-label="窗口控制" role="group" hidden>
+<button id="winMin" title="最小化" aria-label="最小化"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5h11"/></svg></button>
+<button id="winSize" title="最大化" aria-label="最大化"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.6"/><path d="M5 5V3a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-2M3 5h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/></svg></button>
+<button id="winClose" title="关闭窗口" aria-label="关闭窗口"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg></button>
 </div>
 </header>
 <main>
@@ -101,6 +117,7 @@
 <button id="export"><i data-i="download"></i>导出字幕</button>
 <span class="divider"></span>
 <button id="keys"><i data-i="keyboard"></i>快捷键</button>
+<button id="credits"><i data-i="heart"></i>致谢</button>
 </footer>
 <dialog id="panel"><div class="dialogHead"><h2></h2><button id="close" title="关闭" aria-label="关闭"><i data-i="close"></i></button></div><div id="content"></div></dialog>
 <div id="toast" role="status" hidden></div>

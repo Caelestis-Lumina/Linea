@@ -154,7 +154,8 @@ sealed partial class Studio
         core.WebMessageReceived+=async (sender,e)=>{
             string id="";
             try{
-                if(!exists||!page.Equals(new Uri(e.Source))||e.WebMessageAsJson.Length>20000)return;
+                    if(!exists||!page.Equals(new Uri(e.Source))||e.WebMessageAsJson.Length>20000||
+                       !e.WebMessageAsJson.StartsWith("{",StringComparison.Ordinal))return;
                 var raw=codec.Deserialize<Dictionary<string,object>>(e.WebMessageAsJson);
                 id=(string)raw["id"];
                 if(String.IsNullOrEmpty(id)||id.Length>80)return;
@@ -198,7 +199,7 @@ sealed partial class Studio
                 } else if(op=="translate"){
                     foreach(var k in new []{"before","target","after"}) job[k]=(string)raw[k];
                 } else return;
-                var pi=new ProcessStartInfo(py,"-I -X utf8 "+(op=="clip"?"clip.py":op=="wave"?"waveform.py":"worker.py")){
+                var pi=new ProcessStartInfo(py,"-I -B -X utf8 "+(op=="clip"?"clip.py":op=="wave"?"waveform.py":"worker.py")){
                     WorkingDirectory=aiRoot,UseShellExecute=false,CreateNoWindow=true,
                     RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
                     StandardOutputEncoding=new UTF8Encoding(false),StandardErrorEncoding=new UTF8Encoding(false)

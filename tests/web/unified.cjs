@@ -8,7 +8,57 @@ try{
  const shot=async name=>{await wait(310);await p.mouse.move(4,10);await wait(270);await p.screenshot({path:'build/tests/'+name+'.png'})};
  p.setDefaultTimeout(4000);
  await p.goto(pathToFileURL('build/tests/host/studio.html').href);await p.waitForFunction(()=>ready);
+ const cursor=id=>run("getComputedStyle($('"+id+"')).cursor");
+ const pointers=async()=>{
+  const nib=await cursor('art'),hand=await cursor('play'),write=await cursor('en');
+  assert(write.endsWith('3 26, text'));assert.equal(await cursor('zh'),write);
+  assert(nib.endsWith('2 2, default')&&hand.endsWith('12 3, pointer'));
+  for(const css of [nib,hand,write]){
+   assert(await p.evaluate(async style=>{
+    const img=new Image();img.src=style.match(/url\("([^"]+)"\)/)[1];
+    await img.decode();
+    return img.naturalWidth===32&&img.naturalHeight===32;
+   },css));
+  }
+  return [nib,hand,write];
+ };
+ const dayCursors=await pointers();
+ await click('more');await click('credits');
+ const project='https://github.com/Caelestis-Lumina/IELTS_tool';
+ const address=p.getByText(project,{exact:true});
+ assert(await address.isVisible());
+ await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async s=>{window.copiedText=s}}})});
+ await address.click();assert.equal(await run('window.copiedText'),project);
+ await p.evaluate(()=>{delete navigator.clipboard;delete window.copiedText});
+ const search=p.getByRole('searchbox');
+ await search.fill('ggml-org');assert(await p.getByText('https://github.com/ggml-org/llama.cpp',{exact:true}).isVisible());
+ await search.fill('silero');assert(await p.getByText(/Silero VAD/).isVisible());
+ await search.fill('imageio-ffmpeg');assert(await p.getByText('imageio-ffmpeg',{exact:true}).isVisible());
+ await search.fill('no-such-project');assert(await p.getByText('没有匹配的项目。').isVisible());
+ await click('close');
+ assert.equal(await cursor('split'),'col-resize');
+ await p.emulateMedia({forcedColors:'active'});assert.equal(await cursor('art'),'default');
+ await p.emulateMedia({forcedColors:'none'});
+ await click('prefs');
+ const custom=p.getByRole('checkbox',{name:'使用 Linea 指针'});
+ await custom.uncheck();assert.equal(await cursor('play'),'pointer');
+ assert.equal(await cursor('en'),'text');
+ await p.reload();await p.waitForFunction(()=>ready);
+ assert.equal(await cursor('art'),'default');
+ await click('prefs');await custom.check();await click('close');
+ assert.deepEqual(await pointers(),dayCursors);
  await wait(1750);
+ const flow=()=>run("$('flow').toDataURL()");
+ const initial=await flow();await wait(300);assert.notEqual(await flow(),initial);
+ assert(await run("getComputedStyle($('write')).backdropFilter.includes('glassBend')"));
+ await click('prefs');
+ const motion=p.getByRole('checkbox',{name:'窗口背景缓慢流动'});
+ await motion.uncheck();await wait(150);
+ const paused=await flow();await wait(270);assert.equal(await flow(),paused);
+ await motion.check();await click('close');
+ await p.emulateMedia({reducedMotion:'reduce'});
+ await wait(130);const reduced=await flow();await wait(300);assert.equal(await flow(),reduced);
+ await p.emulateMedia({reducedMotion:'no-preference'});
  await press('Tab');await p.keyboard.insertText('Is this the last train to the coast?');
  await press('Tab');await p.keyboard.insertText('这是去海边的末班车吗？');
  await run("player.currentTime=1.23");await wait(170);await shot('window-write');
@@ -19,8 +69,11 @@ try{
   console.log(full?'full':'window',values);assert.deepEqual(values,[field,a,b,1.23,false,true]);
  };
  await click('fullscreen');await check('zh',3,7,true);
+ assert(await run("getComputedStyle($('ambient')).display==='none'"));
+ const inCinema=await flow();await wait(280);assert.equal(await flow(),inCinema);
  assert.equal(await run("$('zh').selectionDirection"),'backward');
  await click('fullscreen');await check('zh',3,7,false);
+ assert(await run("getComputedStyle($('ambient')).display!=='none'"));
  await press('Shift+Tab');await press('ArrowLeft');
  const caret=await run("$('en').selectionStart");
  assert.equal(caret,(await p.inputValue('#en')).length-1);
@@ -37,6 +90,8 @@ try{
  await p.screenshot({path:'build/tests/window-quiet.png'});
  await press('Space');await wait(360);await run("jump(0)");
  await click('theme');await press('Tab');await shot('unified-night');
+ const nightCursors=await pointers();
+ assert(nightCursors.every((value,i)=>value!==dayCursors[i]));
  for(const [width,height] of [[1104,696],[900,650],[768,600],[700,536],[670,530],[1280,720],[1600,940]]){
   await p.setViewportSize({width,height});await wait(100);
   const dims=await run("[document.body.scrollWidth,document.body.scrollHeight,$('write').clientHeight,$('en').clientHeight,$('reference').clientHeight,$('dock').clientWidth,document.querySelector('.transport').scrollWidth,document.querySelector('.transport').clientWidth,$('write').scrollWidth-$('write').clientWidth]");

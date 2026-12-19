@@ -1,14 +1,63 @@
 /* Window and immersive layouts share the same sheet and playback controls. */
-:root{--sheet-radius:28px;--ambient-strength:.34;--window-base:#f8f5ed;--pane:rgba(255,253,247,.67);--soft-edge:#ffffffac;--float-shadow:0 20px 56px -24px #43302732,0 2px 7px #603a1505}
-:root[data-theme=dark]{--ambient-strength:.32;--window-base:#171616;--pane:rgba(36,34,32,.71);--soft-edge:#ffffff24;--float-shadow:0 20px 60px -21px #03040661,0 2px 7px #0000000c}
+:root{--sheet-radius:28px;--ambient-strength:.38;--window-base:#f8f5ed;--pane:rgba(255,253,247,.30);--soft-edge:#ffffffac;--float-shadow:0 22px 52px -27px #5a392746,0 3px 9px #603a1509}
+:root[data-theme=dark]{--ambient-strength:.34;--window-base:#171616;--pane:rgba(26,23,22,.34);--soft-edge:#ffffff24;--float-shadow:0 22px 60px -21px #03040661,0 2px 7px #0000000c}
 body:not(.cinema){background:var(--window-base);isolation:isolate}
+/* Keep native hit testing, typing, resizing and the fullscreen idle cursor. */
+html,body,dialog,dialog::backdrop,button:disabled{cursor:var(--cursor-nib,default)}
+button:enabled,select:enabled,input[type=checkbox]:enabled,#clipViewer,#seek,#track.expanded{cursor:var(--cursor-hand,pointer)}
+#historyList,#answers{cursor:text}
+textarea,input:not([type]),input:is([type=text],[type=search],[type=number],[type=time]){cursor:var(--cursor-write,text)}
+.credits summary{cursor:var(--cursor-hand,pointer);font-weight:500;padding:10px 0}
+.credits details{border-top:1px solid var(--line)}
+.credits>div{max-height:clamp(150px,86dvh - 362px,500px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:6px}
+.credits summary::marker{color:var(--mid)}
+.credits summary small{float:right;color:var(--secondary);font-weight:400}
+.credits section{display:grid;gap:3px;overflow-wrap:anywhere;margin:0 0 13px 18px;user-select:text}
+.credits section small{color:var(--secondary);font-size:12px}
+#content .repository{width:100%;min-width:0;min-height:24px;font-size:12px;line-height:1.5;padding:2px 4px;color:var(--accent);user-select:text}
+#content .repository::after{content:'复制';white-space:nowrap;font-size:11px;opacity:.78;margin-left:auto}
+#content .repository[data-copied]::after{content:'已复制'}
+#content .credits input{width:100%;background:var(--bg);border-radius:9px;border:1px solid var(--line);padding:8px 12px;margin:2px 0 16px}
+#content .credits input:focus{outline:1px solid var(--accent)}
+#historyList button:enabled,#answers button:enabled{cursor:var(--cursor-hand,pointer)}
 #ambient{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;opacity:0;transition:opacity .6s}
-#ambient.ready{opacity:var(--ambient-strength)}
-#ambient canvas{position:absolute;left:-14%;top:-12%;width:134%;height:136%;opacity:0;filter:blur(clamp(52px,8vw,150px)) saturate(1.45);transition:opacity 1.5s ease}
-#ambient .visible{opacity:1}
-#ambient:after{content:'';position:absolute;inset:0;background:linear-gradient(160deg,var(--window-base),transparent 49%,var(--window-base) 138%)}
+#ambient.ready{opacity:1}
+#ambient .wash{position:absolute;inset:0;opacity:var(--ambient-strength)}
+#ambient .wash canvas{position:absolute;left:-14%;top:-12%;width:134%;height:136%;opacity:0;filter:blur(clamp(52px,8vw,150px)) saturate(1.45);transition:opacity 1.5s ease}
+#ambient .wash canvas.visible{opacity:1}
+#ambient .wash:after{content:'';position:absolute;inset:0;background:linear-gradient(160deg,var(--window-base),transparent 49%,var(--window-base) 138%)}
+#flow{position:absolute;inset:-12%;width:124%;height:124%;filter:blur(clamp(20px,3.2vw,65px));opacity:.47}
+[data-theme=dark] #flow{opacity:.19;filter:blur(clamp(20px,3.2vw,65px)) contrast(1.18) brightness(.85)}
 .cinema #ambient{display:none}
 body:not(.cinema) header{padding-block:14px;transition:opacity .3s}
+/* The desktop caption shares the film controls' baseline and ambient backdrop. */
+body.framed:not(.cinema){--chrome-pad:clamp(12px,1.6vw,26px);--chrome-button:37px}
+body.framed:not(.cinema) header{
+ padding-right:var(--chrome-pad);user-select:none;
+ background:linear-gradient(var(--window-base),transparent 55%);
+ -webkit-app-region:drag;app-region:drag
+}
+body.framed:not(.cinema) header :is(button,.tools,#windowControls){-webkit-app-region:no-drag;app-region:no-drag}
+body.framed:not(.cinema) #title{min-width:0;overflow:hidden}
+body.framed:not(.cinema) .tools{flex:none}
+body.framed:not(.cinema) #actions{right:calc(var(--chrome-pad) + 3 * var(--chrome-button) + 28px)}
+#windowControls{display:flex;align-items:center;flex:none;gap:1px;color:var(--secondary)}
+#windowControls:before{content:"";height:16px;border-left:1px solid color-mix(in srgb,var(--fg) 16%,transparent);margin-right:12px}
+#windowControls button{width:var(--chrome-button);height:34px;padding:0;border-radius:10px;cursor:var(--cursor-hand,default)}
+#windowControls button:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 8%,transparent)}
+#windowControls svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+#winSize:not(.restore) path,#winSize.restore rect,.cinema #windowControls{display:none}
+#windowControls #winClose:hover{background:#b5473d;color:white}
+#content .mergeActions{justify-content:flex-end;gap:12px;margin-top:6px}
+#content .mergeActions button.primary{margin:0}
+@media(max-width:860px){
+ body.framed:not(.cinema){--chrome-button:32px;--chrome-pad:9px}
+ body.framed:not(.cinema) header{gap:8px}
+ body.framed:not(.cinema) .tools{gap:1px}
+ body.framed:not(.cinema) #open span{display:none}
+ body.framed:not(.cinema) #open{padding:7px;margin:0}
+ #windowControls:before{margin-right:7px}
+}
 body:not(.cinema) #open{border:1px solid var(--soft-edge);background:color-mix(in srgb,var(--pane) 66%,transparent);box-shadow:0 2px 8px #14161806}
 body:not(.cinema) #open:hover{background:var(--pane)}
 body:not(.cinema) .divider{background:color-mix(in srgb,var(--fg) 14%,transparent)}
@@ -20,13 +69,32 @@ body:not(.cinema) #split::after{width:4px;border-radius:4px;top:calc(50% - 22px)
 body:not(.cinema) #split:is(:hover,:focus-visible,:active)::after{opacity:.38}
 body:not(.cinema) #write{
  --line:color-mix(in srgb,var(--fg) 14%,transparent);
+ --secondary:color-mix(in srgb,var(--fg) 83%,transparent);
+ --muted:color-mix(in srgb,var(--fg) 72%,transparent);
  height:min(max(436px,34vw),max(400px,calc(100dvh - 114px)),666px);
  padding:clamp(16px,1.65vw,24px) clamp(20px,2.1vw,32px);
- background:linear-gradient(134deg,#ffffff12,transparent 64%),var(--pane);border:1px solid var(--soft-edge);
- backdrop-filter:blur(38px) saturate(130%);border-radius:var(--sheet-radius);
- box-shadow:inset 0 1px 0 #ffffff21,var(--float-shadow);
+ background:linear-gradient(134deg,#ffffff19,transparent 48%,#ffffff09),var(--pane);border:1px solid transparent;
+ backdrop-filter:blur(10px) saturate(125%);border-radius:var(--sheet-radius);
+ box-shadow:inset 0 1px 5px #ffffff47,inset 0 -2px 5px #49332110,var(--float-shadow);
 }
-.cinema #write{border-radius:var(--sheet-radius)}
+body:not(.cinema) #write.refracting{backdrop-filter:blur(8px) saturate(125%) url(#glassBend)}
+#write::before{
+ content:'';position:absolute;inset:-1px;pointer-events:none;border-radius:inherit;padding:1.5px;
+ background:linear-gradient(132deg,#fff 2%,#ffffff4d 24%,#ffffff17 41%,#ffffffb3 54%,#ffffff21 67%,#ffffffb3 91%,#ffffff38);
+ mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude
+}
+[data-theme=dark] #write::before{opacity:.64}
+body:not(.cinema) #write::after{
+ content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+ background:radial-gradient(ellipse 75% 32% at 0% 0%,#ffffff2b,transparent),
+   radial-gradient(ellipse 62% 30% at 100% 100%,#fff7da13,transparent);
+ box-shadow:inset 1px 0 2px #ffffff1a,inset -1px 0 3px #ffffff18
+}
+.cinema #write{border-radius:var(--sheet-radius);--paper-glass:rgba(255,250,240,.55)}
+[data-theme=dark] .cinema #write{--paper-glass:rgba(25,22,21,.52)}
+@media(prefers-reduced-transparency:reduce){
+ body:not(.cinema) #write,.cinema #write{background:var(--panel)}
+}
 #write{container-type:inline-size}
 body:not(.cinema) #write{position:relative}
 #history[aria-expanded=true]{color:var(--accent);background:var(--hover)}
@@ -86,6 +154,7 @@ body:not(.cinema) #subtitles{bottom:min(112px,34%);transition:bottom .18s}
 body:not(.cinema).quietView #peek{padding-bottom:4%}
 body:not(.cinema).quietView #subtitles{bottom:7%}
 body:has(#peek:not([hidden])) #subtitles{visibility:hidden}
+.cinema.quietView #dock *{pointer-events:none!important}
 @media(min-width:640px){
  body:not(.cinema) #workspace{grid-template-columns:minmax(0,min(var(--pos),calc(100% - 350px))) clamp(22px,2.3vw,42px) minmax(0,1fr)}
 }
@@ -131,7 +200,7 @@ body:has(#peek:not([hidden])) #subtitles{visibility:hidden}
 }
 /* Gold marks have a top grip. The white playhead keeps a separate lane below. */
 #track{transition:height .17s ease}
-#track.expanded{--mark:#ffdb94;touch-action:none;user-select:none;cursor:pointer;outline:none}
+#track.expanded{--mark:#ffdb94;touch-action:none;user-select:none;outline:none}
 #time,#duration{align-self:flex-end;line-height:16px;margin-bottom:6px}
 .cinema #time,.cinema #duration{margin-bottom:10px}
 @container(max-width:534px){body:not(.cinema) #time,body:not(.cinema) #duration{margin-bottom:4px}}

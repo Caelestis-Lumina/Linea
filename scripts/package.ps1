@@ -9,11 +9,7 @@ $root=Split-Path -Parent $PSScriptRoot
 $target=Join-Path $root 'dist\Linea'
 $out=Join-Path $root 'releases'
 if(!$VerifyOnly){& "$PSScriptRoot\build.ps1"}
-$files=@(
-    'Linea.exe','studio.html','使用说明.txt','LICENSE.txt','NOTICE.txt',
-    'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll',
-    'engine/worker.py','engine/waveform.py','engine/clip.py','engine/coast.wav','engine/coast.png'
-)
+$files=Get-Content -LiteralPath "$PSScriptRoot\desktop-files.txt" -Encoding UTF8
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 foreach($name in $files){

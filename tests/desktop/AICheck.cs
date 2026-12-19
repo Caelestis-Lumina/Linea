@@ -78,7 +78,7 @@ sealed partial class Studio {
        if((await js("$('clipSave').disabled"))!="true")throw new Exception("Invalid time not rejected");
        await js("fillCut('clipToTime','14.5')");
        if((await js("$('clipSave').disabled"))!="true")throw new Exception("Out of range end not rejected");
-       await js("$('clipFromNow').click();fillCut('clipToTime','00:06.350');$('clipViewer').muted=true;$('clipPreview').click()");
+       await js("$('clipFromNow').click();fillCut('clipToTime','00:06.350');$('clipViewer').muted=true;$('clipPreview').click();$('panel').dispatchEvent(new Event('close'))");
        await Task.Delay(520);
        await log("[$('clipViewer').currentTime,$('clipViewer').paused,player.currentTime,$('clipDuration').innerText]");
        if((await js("!$('clipViewer').paused&&$('clipViewer').currentTime>=3.2&&$('clipViewer').currentTime<6.35&&player.currentTime===3.2&&!$('clipSave').disabled&&$('clipFrom').value==='1'"))!="true")throw new Exception("Preview error");
@@ -108,7 +108,8 @@ sealed partial class Studio {
      if((await js("!!$('clipResult')&&!window.testErrors.length"))!="true")throw new Exception("Export failure");
    }
 #else
-   await js("$('aiMenu').click();$('aiBegin').click();");
+   // The media fixture is shared with clip tests. Seed it even after an interrupted run.
+   await js("stop();proj.points=[{id:0,t:0}];proj.reachedEnd=false;idx=0;current().rows={};jump(0);$('aiMenu').click();$('aiBegin').click();");
    await Task.Delay(1100);
    await log("(()=>{const stop=[...$('content').querySelectorAll('button')].find(b=>b.innerText==='停止识别');if(stop)stop.click();return [!!stop,!!$('aiBegin'),window.testErrors]})()");
    await Task.Delay(300);

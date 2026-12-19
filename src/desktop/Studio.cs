@@ -75,7 +75,7 @@ sealed partial class Studio : Form
                 }
                 WindowState=original;
             }
-        }finally{ResumeLayout(true);}
+        }finally{UpdateWindowFrame();ResumeLayout(true);}
         MarkFullscreen(active);
     }
     protected override void OnActivated(EventArgs e){
@@ -83,6 +83,7 @@ sealed partial class Studio : Form
         if(immersive)MarkFullscreen(true);
     }
     protected override void WndProc(ref Message m){
+        if(HandleFrameMessage(ref m))return;
         base.WndProc(ref m);
         if(immersive && (m.Msg==0x007E || m.Msg==0x02E0) && IsHandleCreated){
             // After WM_DISPLAYCHANGE or WM_DPICHANGED, fill the new screen.
@@ -141,6 +142,7 @@ sealed partial class Studio : Form
             return;
 #else
             SetupAI(core,page);
+            SetupWindowFrame(core,page);
             core.NavigationStarting += (sender,e) => { if(!page.Equals(new Uri(e.Uri)))e.Cancel=true; };
             core.NewWindowRequested += (sender,e) => e.Handled=true;
             core.ContainsFullScreenElementChanged += (sender,e) => SetFullscreen(core.ContainsFullScreenElement);

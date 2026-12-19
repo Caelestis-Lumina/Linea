@@ -1,0 +1,373 @@
+{
+  "识别与翻译": [
+    [
+      "OpenAI Whisper",
+      "英文识别模型 · MIT",
+      "https://github.com/openai/whisper"
+    ],
+    [
+      "Systran / faster-whisper-large-v3",
+      "英文识别转换权重 · MIT",
+      "https://huggingface.co/Systran/faster-whisper-large-v3"
+    ],
+    [
+      "faster-whisper · CTranslate2 · Silero VAD",
+      "语音切分、转写与推理 · MIT",
+      "https://github.com/SYSTRAN/faster-whisper",
+      "https://github.com/OpenNMT/CTranslate2",
+      "https://github.com/snakers4/silero-vad"
+    ],
+    [
+      "Qwen3-4B-Instruct-2507 · Unsloth GGUF",
+      "英译中与上下文分析 · Q4_K_M · Apache-2.0",
+      "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+      "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF"
+    ],
+    [
+      "llama.cpp · ggml",
+      "本地推理 · b13515 · MIT",
+      "https://github.com/ggml-org/llama.cpp",
+      "https://github.com/ggml-org/ggml"
+    ],
+    [
+      "LLVM OpenMP",
+      "并行计算 · Apache-2.0 WITH LLVM-exception",
+      "https://github.com/llvm/llvm-project"
+    ],
+    [
+      "Hugging Face Hub · Tokenizers",
+      "模型托管、下载和分词 · Apache-2.0",
+      "https://github.com/huggingface/huggingface_hub",
+      "https://github.com/huggingface/tokenizers"
+    ]
+  ],
+  "媒体与编解码": [
+    [
+      "FFmpeg · PyAV · imageio-ffmpeg",
+      "解码、波形与片段导出。随组件提供的 FFmpeg 构建含 GPL 代码。",
+      "https://github.com/FFmpeg/FFmpeg",
+      "https://github.com/PyAV-Org/PyAV",
+      "https://github.com/imageio/imageio-ffmpeg"
+    ],
+    [
+      "dav1d · SVT-AV1 · libaom · x264 · x265 · Xvid · libvpx",
+      "视频编解码",
+      "https://code.videolan.org/videolan/dav1d",
+      "https://gitlab.com/AOMediaCodec/SVT-AV1",
+      "https://aomedia.googlesource.com/aom",
+      "https://code.videolan.org/videolan/x264",
+      "https://bitbucket.org/multicoreware/x265_git",
+      "https://chromium.googlesource.com/webm/libvpx"
+    ],
+    [
+      "libwebp · OpenJPEG · libvpl · zimg · VMAF · vid.stab",
+      "图像处理与视频分析",
+      "https://chromium.googlesource.com/webm/libwebp",
+      "https://github.com/uclouvain/openjpeg",
+      "https://github.com/intel/libvpl",
+      "https://github.com/sekrit-twc/zimg",
+      "https://github.com/Netflix/vmaf",
+      "https://github.com/georgmartius/vid.stab"
+    ],
+    [
+      "Opus · Speex · LAME · Vorbis · Theora · GSM · OpenAL",
+      "音视频格式与音频处理",
+      "https://github.com/xiph/opus",
+      "https://github.com/xiph/speex",
+      "https://github.com/xiph/vorbis",
+      "https://github.com/xiph/theora",
+      "https://github.com/kcat/openal-soft"
+    ],
+    [
+      "Rubber Band · libopenmpt · Game Music Emu · OpenCORE AMR · vo-amrwbenc",
+      "音频与语音编解码",
+      "https://github.com/breakfastquay/rubberband",
+      "https://github.com/OpenMPT/openmpt",
+      "https://github.com/libgme/game-music-emu"
+    ],
+    [
+      "libass · FreeType · HarfBuzz · FriBidi · Fontconfig · libunibreak",
+      "字幕与文字排版",
+      "https://github.com/libass/libass",
+      "https://github.com/freetype/freetype",
+      "https://github.com/harfbuzz/harfbuzz",
+      "https://github.com/fribidi/fribidi",
+      "https://gitlab.freedesktop.org/fontconfig/fontconfig",
+      "https://github.com/adah1972/libunibreak"
+    ],
+    [
+      "GnuTLS · GMP · libssh2 · SRT · ZeroMQ · libxml2 · iconv",
+      "传输与解析",
+      "https://gitlab.com/gnutls/gnutls",
+      "https://github.com/libssh2/libssh2",
+      "https://github.com/Haivision/srt",
+      "https://github.com/zeromq/libzmq",
+      "https://gitlab.gnome.org/GNOME/libxml2"
+    ],
+    [
+      "AviSynth · SDL2 · AMF · NVENC · Media Foundation",
+      "媒体接口与平台支持",
+      "https://github.com/AviSynth/AviSynthPlus",
+      "https://github.com/libsdl-org/SDL",
+      "https://github.com/GPUOpen-LibrariesAndSDKs/AMF"
+    ]
+  ],
+  "运行库与基础组件": [
+    [
+      "CPython 3.13.9 · Python Software Foundation",
+      "安装版内置的 Python 解释器 · PSF-2.0",
+      "https://github.com/python/cpython"
+    ],
+    [
+      "OpenSSL · SQLite · libffi · Expat · zlib · bzip2 · XZ / LZMA",
+      "标准库与压缩、数据处理",
+      "https://github.com/openssl/openssl",
+      "https://sqlite.org/src",
+      "https://github.com/libffi/libffi",
+      "https://github.com/libexpat/libexpat",
+      "https://github.com/madler/zlib",
+      "https://gitlab.com/bzip2/bzip2",
+      "https://github.com/tukaani-project/xz"
+    ],
+    [
+      "NumPy · OpenBLAS · LAPACK · GCC · winpthreads",
+      "数值计算与底层运行库",
+      "https://github.com/numpy/numpy",
+      "https://github.com/OpenMathLib/OpenBLAS",
+      "https://github.com/Reference-LAPACK/lapack",
+      "https://github.com/gcc-mirror/gcc",
+      "https://github.com/mingw-w64/mingw-w64"
+    ],
+    [
+      "ONNX Runtime · Protocol Buffers · FlatBuffers · YAML",
+      "模型推理与数据格式",
+      "https://github.com/microsoft/onnxruntime",
+      "https://github.com/protocolbuffers/protobuf",
+      "https://github.com/google/flatbuffers",
+      "https://github.com/yaml/pyyaml"
+    ],
+    [
+      "Khronos Vulkan",
+      "本地翻译的图形计算接口",
+      "https://github.com/KhronosGroup/Vulkan-Loader"
+    ],
+    [
+      "Highway · SVML · x86-simd-sort · libdivide · PocketFFT",
+      "NumPy 随附组件",
+      "https://github.com/google/highway",
+      "https://github.com/numpy/numpy",
+      "https://github.com/numpy/x86-simd-sort",
+      "https://github.com/ridiculousfish/libdivide",
+      "https://gitlab.mpcdf.mpg.de/mtr/pocketfft"
+    ],
+    [
+      "MT19937 · PCG64 · Philox · SFC64 · SplitMix64",
+      "NumPy 随机数库",
+      "https://github.com/numpy/numpy"
+    ],
+    [
+      "Intel OpenMP",
+      "CTranslate2 运行库",
+      "https://github.com/llvm/llvm-project"
+    ]
+  ],
+  "Python 依赖": [],
+  "构建、安装与测试": [
+    [
+      "Git · PowerShell · NuGet · pip · Requests",
+      "构建与依赖管理",
+      "https://github.com/git/git",
+      "https://github.com/PowerShell/PowerShell",
+      "https://github.com/NuGet/NuGet.Client",
+      "https://github.com/pypa/pip",
+      "https://github.com/psf/requests"
+    ],
+    [
+      "Node.js · npm · Playwright · playwright-core",
+      "交互与界面测试",
+      "https://github.com/nodejs/node",
+      "https://github.com/npm/cli",
+      "https://github.com/microsoft/playwright"
+    ],
+    [
+      "Inno Setup · Jordan Russell & Martijn Laan",
+      "Windows 安装器 · Inno Setup License",
+      "https://github.com/jrsoftware/issrc"
+    ],
+    [
+      "Inno Setup 简体中文翻译",
+      "安装器本地化 · Zhenghan Yang",
+      "https://github.com/jrsoftware/issrc"
+    ],
+    [
+      "urllib3 · charset-normalizer · certifi · idna",
+      "Requests 依赖",
+      "https://github.com/urllib3/urllib3",
+      "https://github.com/jawah/charset_normalizer",
+      "https://github.com/certifi/python-certifi",
+      "https://github.com/kjd/idna"
+    ],
+    [
+      "Antlr3.Runtime · StringTemplate4",
+      "WebView2 SDK 随附声明 · BSD-3-Clause",
+      "https://github.com/antlr/antlr3",
+      "https://github.com/antlr/stringtemplate4"
+    ]
+  ],
+  "平台与可选加速组件": [
+    [
+      "Windows · .NET Framework · Visual C++ Runtime",
+      "桌面宿主与运行库 · Microsoft 许可"
+    ],
+    [
+      "Microsoft Edge WebView2 SDK 与 Runtime",
+      "界面渲染 · Microsoft 许可"
+    ],
+    [
+      "NVIDIA CUDA · cuBLAS · NVRTC · cuDNN",
+      "可选显卡加速与相关运行库 · NVIDIA 许可"
+    ]
+  ],
+  "ONNX Runtime 随附声明": [
+    [
+      "abseil-cpp · Boost · boostorg/boost · Caffe",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/boostorg/boost",
+      "https://github.com/abseil/abseil-cpp",
+      "https://github.com/BVLC/caffe"
+    ],
+    [
+      "cerberus · coremltools · dawn · dcleblanc/SafeInt",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/dcleblanc/SafeInt",
+      "https://github.com/pyeve/cerberus",
+      "https://github.com/apple/coremltools",
+      "https://dawn.googlesource.com/dawn"
+    ],
+    [
+      "DeepSeek DeepGEMM · Distributed Machine Learning Common Codebase · dlfcn-win32/dlfcn-win32 · DLPack",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/dlfcn-win32/dlfcn-win32",
+      "https://github.com/deepseek-ai/DeepGEMM",
+      "https://github.com/dmlc/dmlc-core",
+      "https://github.com/dmlc/dlpack"
+    ],
+    [
+      "Eigen · emsdk · FlashAttention · FreeBSD",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://gitlab.com/libeigen/eigen",
+      "https://github.com/emscripten-core/emsdk",
+      "https://github.com/Dao-AILab/flash-attention",
+      "https://github.com/freebsd/freebsd-src"
+    ],
+    [
+      "G3log · ggml-org/ggml · google/benchmark · google/flatbuffers",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/ggml-org/ggml",
+      "https://github.com/google/benchmark",
+      "https://github.com/google/flatbuffers",
+      "https://github.com/KjellKod/g3log"
+    ],
+    [
+      "google/glog · google/googletest · google/re2 · google/sentencepiece",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/google/glog",
+      "https://github.com/google/googletest",
+      "https://github.com/google/re2",
+      "https://github.com/google/sentencepiece"
+    ],
+    [
+      "google/XNNPACK · gtest-ios-framework · HalideIR · HowardHinnant/date",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/google/XNNPACK",
+      "https://github.com/HowardHinnant/date",
+      "https://github.com/google/googletest",
+      "https://github.com/dmlc/HalideIR"
+    ],
+    [
+      "huggingface/transformers · Intel neural-compressor · uxlfoundation/oneDNN · JDAI-CV/DNNLibrary",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/huggingface/transformers",
+      "https://github.com/uxlfoundation/oneDNN",
+      "https://github.com/JDAI-CV/DNNLibrary",
+      "https://github.com/intel/neural-compressor"
+    ],
+    [
+      "KleidiAI · lanpa/tensorboardX · libb64/libb64 · madler/zlib",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/lanpa/tensorboardX",
+      "https://github.com/libb64/libb64",
+      "https://github.com/madler/zlib",
+      "https://github.com/ARM-software/kleidiai"
+    ],
+    [
+      "Mbed TLS · Microsoft Cognitive Toolkit (CNTK) · Microsoft GSL · microsoft/cpp_client_telemetry",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/microsoft/cpp_client_telemetry",
+      "https://github.com/Mbed-TLS/mbedtls",
+      "https://github.com/microsoft/CNTK",
+      "https://github.com/microsoft/GSL"
+    ],
+    [
+      "microsoft/mimalloc · microsoft/wil · mpi4py · msgpack/msgpack-python",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/microsoft/mimalloc",
+      "https://github.com/microsoft/wil",
+      "https://github.com/msgpack/msgpack-python",
+      "https://github.com/mpi4py/mpi4py"
+    ],
+    [
+      "MurmurHash3 · neural-speed · nlohmann/json · NumPy License",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/nlohmann/json",
+      "https://github.com/aappleby/smhasher",
+      "https://github.com/intel/neural-speed",
+      "https://github.com/numpy/numpy"
+    ],
+    [
+      "nvidia/cutlass · onnx · onnx/onnx-tensorrt · Open MPI",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/nvidia/cutlass",
+      "https://github.com/onnx/onnx-tensorrt",
+      "https://github.com/onnx/onnx",
+      "https://github.com/open-mpi/ompi"
+    ],
+    [
+      "openssl/openssl · posix pthread library · protocolbuffers/protobuf · pybind/pybind11",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/openssl/openssl",
+      "https://github.com/protocolbuffers/protobuf",
+      "https://github.com/pybind/pybind11",
+      "https://sourceforge.net/projects/pthreads4w/"
+    ],
+    [
+      "Pytorch / Caffe2 · pytorch/cpuinfo · react-native · Scikit-learn",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/pytorch/cpuinfo",
+      "https://github.com/pytorch/pytorch",
+      "https://github.com/facebook/react-native",
+      "https://github.com/scikit-learn/scikit-learn"
+    ],
+    [
+      "SQLite Is Public Domain · Tencent/rapidjson · Tensorflow · TensorFlow.js",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/Tencent/rapidjson",
+      "https://sqlite.org/src",
+      "https://github.com/tensorflow/tensorflow",
+      "https://github.com/tensorflow/tfjs"
+    ],
+    [
+      "tensorflow/tensorboard · The Android Open Source Project · The LLVM Compiler Infrastructure · The Python Imaging Library (PIL)",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/tensorflow/tensorboard",
+      "https://android.googlesource.com/",
+      "https://github.com/llvm/llvm-project",
+      "https://github.com/python-pillow/Pillow"
+    ],
+    [
+      "Triton Inference Server & Client",
+      "见 onnxruntime/ThirdPartyNotices.txt",
+      "https://github.com/triton-inference-server/server"
+    ]
+  ]
+}

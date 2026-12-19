@@ -98,7 +98,13 @@
   function halt(){
    cancelAnimationFrame(frame);viewer.pause();viewer.hidden=true;previewBtn.textContent='预览片段';
   }
-  $('panel').addEventListener('close',halt,{once:true});
+  // A queued close from the previous dialog can arrive after preview reopens.
+  function closePreview(){
+   if($('panel').open&&viewer.isConnected)return;
+   $('panel').removeEventListener('close',closePreview);
+   halt();
+  }
+  $('panel').addEventListener('close',closePreview);
   function preview(){
    if(!viewer.hidden){halt();return}
    const a=from.read(),b=to.read();

@@ -25,6 +25,8 @@ function check(label,yes,fn){
 function settings(){
  modal('偏好设置');
  choose('外观',{light:'暖纸白',dark:'炭灰',system:'跟随 Windows'},prefs.theme,v=>{prefs.theme=v;applyPrefs()});
+ check('窗口背景缓慢流动',prefs.motion!==false,v=>{prefs.motion=v;applyPrefs()});
+ check('使用 Linea 指针',prefs.customCursor!==false,v=>{prefs.customCursor=v;applyPrefs()});
  choose('书写字号',{18:'小',21:'标准',24:'大',27:'特大'},prefs.size,v=>{prefs.size=+v;applyPrefs()});
  choose('查看字幕与原文',{click:'单击切换',hold:'按住预览'},prefs.hold?'hold':'click',v=>{prefs.hold=v==='hold';applyPrefs()});
  choose('观影时查看字幕',{pause:'暂停核对',play:'继续播放'},prefs.peekPause?'pause':'play',v=>{prefs.peekPause=v==='pause';applyPrefs()});
@@ -36,9 +38,10 @@ $('prefs').onclick=settings;
 function hotkeys(){
  modal('快捷键');
  make('p','听写时，Tab 在播放器、英文框、中文框之间循环。Shift + Tab 反向切换。按住 Alt 查看提示。');
+ make('p','全屏观影时，Enter 收起或显示菜单和播放条。在输入框里，Enter 仍按确认快捷键设置执行。');
  make('p','空格在输入框中正常打字。在播放器中播放或暂停。只有手动打点会新增标记。');
  make('p',prefs.keys.reveal+' 在看影片时显示画面下方的字幕，写字幕时在草稿下方显示参考。');
- make('p','展开波形后，拖动上方的标记，或选中后用 ← → 移动 0.1 秒。按住 Shift 可微调 0.01 秒。双击标记可输入时间或删除。');
+ make('p','展开波形后，拖动标记或双击输入时间。选中后用 ← → 移动 0.1 秒，按住 Shift 微调 0.01 秒。Delete 删除所选标记，两段都有自写字幕时会先询问是否合并。');
  make('p','Ctrl + Z 撤销标记编辑，Ctrl + Shift + Z 重做。在输入框里只影响文字。');
  for(const [k,t] of Object.entries(keyNames)){
   const row=setting(t);
@@ -50,6 +53,49 @@ function hotkeys(){
  action('恢复默认键位',()=>{prefs.keys={...defaultKeys};applyPrefs();hotkeys()});
 }
 $('keys').onclick=hotkeys;
+$('credits').onclick=()=>{
+ modal('致谢');
+ const groups=__CREDITS__;
+ function repo(parent,url){
+  const copy=action(url,async()=>{
+   try{
+    await navigator.clipboard.writeText(url);
+    copy.dataset.copied='yes';
+    setTimeout(()=>delete copy.dataset.copied,1500);
+   }catch{
+    const selection=window.getSelection();
+    selection.selectAllChildren(copy);
+    copy.title='按 Ctrl + C 复制所选地址';
+   }
+  },'repository',parent);
+  copy.title='复制仓库地址';
+  copy.setAttribute('aria-label','复制仓库地址 '+url);
+ }
+ make('strong','Linea 项目仓库');
+ repo($('content'),'https://github.com/Caelestis-Lumina/IELTS_tool');
+ make('p','感谢以下项目的作者、维护者和贡献者。点击地址即可复制。');
+ const box=make('div','','credits'),search=make('input','','',box),list=make('div','','',box);
+ search.type='search';search.placeholder='搜索项目或许可证';search.setAttribute('aria-label',search.placeholder);
+ function render(){
+  const q=search.value.trim().toLowerCase();
+  list.replaceChildren();list.scrollTop=0;
+  for(const [group,rows] of Object.entries(groups)){
+   const found=rows.filter(row=>[group,...row].join(' ').toLowerCase().includes(q));
+   if(!found.length)continue;
+   const detail=make('details','','',list),heading=make('summary',group,'',detail);
+   make('small',String(found.length),'',heading);
+   detail.open=!!q||list.childElementCount===1;
+   for(const [name,info,...urls] of found){
+    const row=make('section','','',detail);
+    make('span',name,'',row);make('small',info,'',row);
+    for(const url of urls)repo(row,url);
+   }
+  }
+  if(!list.childElementCount)make('p','没有匹配的项目。','',list);
+ }
+ search.oninput=render;render();
+ make('p','安装版的许可证和第三方声明见安装目录中的 notices 及各组件目录。部分平台组件使用各自的商业许可。');
+};
 function keyLabel(e){
  let c=e.code.replace(/^Key|^Digit/,'');if(c.startsWith('Control')||c.startsWith('Shift')||c.startsWith('Alt')||c.startsWith('Meta'))return '';
  if(c==='BracketLeft')c='[';if(c==='BracketRight')c=']';
@@ -100,6 +146,12 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Alt'){e.preventDefault();if(!e.repeat)queueHints();return}
  if(e.altKey&&$('hintStrip').getAttribute('aria-hidden')==='true')hideHints();
  const editing=document.activeElement===$('en')||document.activeElement===$('zh');
+ if(document.fullscreenElement&&!document.body.classList.contains('writing')&&!editing&&
+    e.key==='Enter'&&!e.altKey&&!e.ctrlKey&&!e.shiftKey){
+  e.preventDefault();
+  if(!e.repeat)toggleFullscreenControls();
+  return;
+ }
  if(editing&&e.code==='Space'&&!e.ctrlKey&&!e.altKey)return;
  if(e.code==='Escape'){showMenu(false);hideAnswer();return}
  const k=Object.keys(prefs.keys).find(k=>prefs.keys[k]===combo);
@@ -128,9 +180,7 @@ function editMarker(index){
  action('− 0.1 秒',()=>change(pos-.1),'soft',r);box=make('input','','',r);box.type='number';box.step='.1';box.value=pos.toFixed(3);box.setAttribute('aria-label','结束时间（秒）');box.onchange=()=>change(+box.value);
  action('+ 0.1 秒',()=>change(pos+.1),'soft',r);
  action('应用并重听',()=>{window.markerTools.adjust(index,pos);idx=index-1;closePanel();render();snap();run(start(),end())},'primary');
- action('删除标记，合并相邻两段',()=>{
-  window.markerTools.remove(index);closePanel();render();snap();
- });
+ action('删除标记，合并相邻两段',()=>window.markerTools.requestRemove(index));
 }
 function loadRound(i){
  snap();stop();round=i;proj.round=i;idx=clamp(current().idx,0,proj.points.length-1);

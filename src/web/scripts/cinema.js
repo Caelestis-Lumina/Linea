@@ -1,5 +1,28 @@
 const body=document.body;
-let hideTimer;
+// Only an opted-in Windows host replaces its caption. Browsers keep their own.
+(()=>{
+ const port=window.chrome?.webview;
+ if(!port)return;
+ const group=$('windowControls'),size=$('winSize');
+ port.addEventListener('message',e=>{
+  if(e.data!=='frame:normal'&&e.data!=='frame:maximized')return;
+  const max=e.data==='frame:maximized';
+  size.title=max?'还原':'最大化';
+  size.setAttribute('aria-label',size.title);
+  size.classList.toggle('restore',max);
+  group.hidden=false;
+  body.classList.add('framed');
+ });
+ group.addEventListener('mousedown',e=>e.preventDefault());
+ $('winMin').onclick=()=>port.postMessage('frame:minimize');
+ size.onclick=()=>port.postMessage('frame:toggle');
+ $('winClose').onclick=()=>{snap();port.postMessage('frame:close')};
+ const root=document.documentElement;
+ const sync=()=>port.postMessage('frame:'+root.dataset.theme);
+ new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-theme']});
+ sync();
+})();
+let hideTimer,controlsHidden=false;
 function showMenu(visible){
  $('actions').hidden=!visible;
  $('more').setAttribute('aria-expanded',String(visible));
@@ -8,7 +31,20 @@ $('more').onclick=()=>showMenu($('actions').hidden);
 document.addEventListener('pointerdown',e=>{
  if(!e.target.closest('#more,#actions'))showMenu(false);
 });
+function toggleFullscreenControls(){
+ const show=body.classList.contains('quietView')&&$('actions').hidden;
+ showMenu(false);hideHints();clearTimeout(hideTimer);
+ controlsHidden=!show;
+ if(show){revealPlayer();return}
+ // Remove focus from the last button so Enter cannot click it a second time.
+ $('play').focus({preventScroll:true});
+ body.classList.add('quietView');
+}
 function revealPlayer(e){
+ if(controlsHidden){
+  if(e?.type!=='pointerdown')return;
+  controlsHidden=false;
+ }
  if(e?.type==='pause'&&!$('peek').hidden)return;
  clearTimeout(hideTimer);
  body.classList.remove('quietView');
@@ -29,6 +65,7 @@ window.addEventListener('pointerdown',revealPlayer,{passive:true});
 let lastField=$('en'),savedField=null;
 const isField=el=>el===$('en')||el===$('zh');
 function enterSheet(){
+ if(controlsHidden){controlsHidden=false;revealPlayer()}
  if(!$('peek').hidden)hideAnswer();
  body.classList.add('writing');
  $('write').inert=false;
@@ -85,6 +122,7 @@ $('fullscreen').onclick=async()=>{
 };
 document.addEventListener('fullscreenchange',()=>{
  const full=!!document.fullscreenElement;
+ controlsHidden=false;
  const selection=savedField||fieldSelection();
  savedField=null;
  body.classList.toggle('cinema',full);

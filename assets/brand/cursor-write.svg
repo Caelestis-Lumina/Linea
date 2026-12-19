@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <path id="plume" d="M3 26Q6 20 8 14C11 7 18 4 28 2Q27 8 22 12L18 13L21 13Q17 19 10 20ZM9 19Q6 23 3 26Z"/>
+  </defs>
+  <g stroke-linejoin="round">
+    <use href="#plume" transform="translate(.3 .9)" stroke="#160e06" stroke-width="2.9" opacity=".23"/>
+    <use href="#plume" fill="#302a24" stroke="#fff9ea" stroke-width="1.6"/>
+    <path d="M3 26Q9 13 24 5Q12 13 3 26" fill="#efc784" stroke="#302a24" stroke-width=".7"/>
+    <path d="M6.5 21.5Q11 14 23.5 5.5" fill="none" stroke="#efc784" stroke-width="1.2"/>
+    <circle cx="9.4" cy="18" r="1.55" fill="#efc784"/>
+  </g>
+</svg>

@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const paths={
+ heart:'M12 21 3.8 13C-1.5 7.4 5.6.3 11 5.4l1 1 1-1C18.4.3 25.5 7.4 20.2 13Z',
  cut:'M8.2 8.2 21 21M8.2 15.8 21 3M9 6a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM9 18a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z',
  more:'M4 12a.8.8 0 1 0 0 .01M12 12a.8.8 0 1 0 0 .01M20 12a.8.8 0 1 0 0 .01',
  pen:'M4 16L16 4a2.9 2.9 0 1 1 4 4L8 20l-5 1zM14 6l4 4',
@@ -56,6 +57,8 @@ const system=matchMedia('(prefers-color-scheme:dark)');
 function applyPrefs(){
  let theme=prefs.theme==='system'?(system.matches?'dark':'light'):prefs.theme;
  document.documentElement.dataset.theme=theme;
+ document.documentElement.classList.toggle('systemCursor',prefs.customCursor===false);
+ window.refreshFlow?.();
  $('theme').innerHTML=icon(theme==='dark'?'sun':'moon');
  document.documentElement.style.setProperty('--pos',prefs.width+'%');
  document.documentElement.style.setProperty('--type',prefs.size+'px');

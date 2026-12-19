@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <path id="nib" d="M2 2Q9 8 22.6 14.5C23.7 15.1 23.5 16 22.3 16.2L14.4 17.3Q20.6 27.6 27 21.1C23.3 29.7 14.3 25.8 10.9 19.1L6.8 24.7C6.1 25.6 5.3 25.2 5.3 24.1Q4.7 12.3 2 2Z"/>
+  </defs>
+  <g stroke-linejoin="round">
+    <use href="#nib" transform="translate(.2 1)" stroke="#160e06" stroke-width="2.6" opacity=".26"/>
+    <use href="#nib" fill="#302a24" stroke="#fff9ea" stroke-width="1.6"/>
+  </g>
+  <path d="M3.6 4.2 11 13.6" stroke="#efc784" stroke-width="1.15"/>
+  <circle cx="11" cy="13.6" r="1.8" fill="#efc784"/>
+  <path d="M12.8 17.2Q19.6 28.9 26.9 21.2C22 28 15.1 24.3 11.9 18.1Z" fill="#efc784"/>
+</svg>
