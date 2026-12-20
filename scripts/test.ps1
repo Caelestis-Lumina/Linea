@@ -1,4 +1,4 @@
-﻿param([ValidateSet('Smoke','Web','Fullscreen','Storage','Wave','Clips','AI','All')][string]$Suite='Smoke')
+﻿param([ValidateSet('Smoke','Web','Fullscreen','Storage','Wave','Clips','MKV','Library','AI','All')][string]$Suite='Smoke')
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $dir=Join-Path $root 'build\tests\host'
@@ -21,13 +21,14 @@ function Start-HostTest([string]$name) {
 }
 Push-Location -LiteralPath $root
 try{
-    $sets=if($Suite -eq 'All'){'Smoke','Storage','Fullscreen','Wave','Clips','AI','Web'}else{@($Suite)}
+    $sets=if($Suite -eq 'All'){'Smoke','Storage','Fullscreen','Wave','Clips','MKV','Library','AI','Web'}else{@($Suite)}
     foreach($name in $sets){
         & "$PSScriptRoot\build.ps1" -Mode $name
-        if($name -in @('Wave','AI','Clips','Web') -and !(Test-Path -LiteralPath 'build\tests\coast.mp4')){
+        if($name -in @('Wave','AI','Clips','Library','Web') -and !(Test-Path -LiteralPath 'build\tests\coast.mp4')){
             Invoke-Fixture 'tests\fixtures\sample.py'
         }
         if($name -eq 'Wave'){Invoke-Fixture 'tests\fixtures\long-wave.py'}
+        if($name -eq 'MKV'){Invoke-Fixture 'tests\fixtures\matroska.py'}
         if($name -eq 'AI'){
             $prevCache=$env:LINEA_CACHE
             try{
@@ -38,13 +39,14 @@ try{
             }finally{$env:LINEA_CACHE=$prevCache}
         }
         if($name -eq 'Web'){
-            foreach($test in 'test','markers','history','sliding','full','peek','unified'){
+            foreach($test in 'test','markers','history','sliding','full','peek','unified','shuttle'){
                 & node "tests\web\$test.cjs"
                 if($LASTEXITCODE -ne 0){throw "Failed: $test"}
             }
         }else{
             Start-HostTest $name
             if($name -eq 'Clips'){Invoke-Fixture 'tests\engine\verify_clips.py'}
+            if($name -eq 'MKV'){Invoke-Fixture 'tests\engine\verify_tracks.py'}
         }
     }
 }finally{Pop-Location}

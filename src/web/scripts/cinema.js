@@ -156,6 +156,7 @@ window.screenCaptions=(()=>{
   if(overlay.hidden)return;
   overlay.hidden=true;session++;previous='';lastTime=-1;
   en.textContent=zh.textContent=note.textContent='';
+  mkv.drawPictures();
  }
  function lineAt(lines,t,paused){
   if(!lines.length)return null;
@@ -178,6 +179,7 @@ window.screenCaptions=(()=>{
  function refresh(t){
   if(overlay.hidden||t===lastTime)return;
   lastTime=t;
+  if(mkv.picture()){mkv.drawPictures();return}
   const local=window.localAssistant;
   const english=proj.en.length?proj.en:local?.dialogue()||[];
   const bothOff=!proj.showEn&&!proj.showZh;

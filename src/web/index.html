@@ -26,6 +26,7 @@
 <span class="divider"></span>
 <button id="title" class="quiet" title="影片与字幕"><span id="filename">海岸列车</span><i data-i="down"></i></button>
 <div class="tools">
+<button id="shelf" title="影片库" aria-label="影片库" hidden><i data-i="shelf"></i><span>影片库</span></button>
 <button id="open" class="soft" title="打开本地影片和字幕"><i data-i="folder"></i><span>打开影片</span></button>
 <button id="theme" title="切换明暗主题" aria-label="切换明暗主题"><i data-i="moon"></i></button>
 <button id="prefs" title="偏好设置" aria-label="偏好设置"><i data-i="sliders"></i></button>
@@ -47,6 +48,8 @@
 <div id="tag">示例音频</div>
 <div id="subtitles"><span id="subEn"></span><span id="subZh"></span></div>
 <div id="peek" hidden><span id="peekEn" lang="en"></span><span id="peekZh" lang="zh-CN"></span><small id="peekNote"></small></div>
+<img id="pictureSub" hidden alt="图片字幕">
+<div id="seekFeedback" hidden></div>
 </div>
 <div id="dock">
 <div class="bar">
@@ -131,8 +134,8 @@
 <span><kbd data-hint="fullscreen"></kbd> 全屏</span>
 </div>
 <input type="file" id="pickVideo" accept="video/*,.mkv,.mp4,.webm,.mov" hidden>
-<input type="file" id="pickEn" accept=".srt,.vtt" hidden>
-<input type="file" id="pickZh" accept=".srt,.vtt" hidden>
+<input type="file" id="pickEn" accept=".srt,.vtt,.ass,.ssa" hidden>
+<input type="file" id="pickZh" accept=".srt,.vtt,.ass,.ssa" hidden>
 <script>/*SCRIPT*/</script>
 </body>
 </html>

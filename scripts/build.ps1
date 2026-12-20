@@ -1,4 +1,4 @@
-﻿param([ValidateSet('Release','Installer','Smoke','Web','Fullscreen','Wave','Clips','AI','Storage')][string]$Mode='Release')
+﻿param([ValidateSet('Release','Installer','Smoke','Web','Fullscreen','Wave','Clips','MKV','Library','AI','Storage')][string]$Mode='Release')
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 Push-Location -LiteralPath $root
@@ -11,13 +11,14 @@ try {
         throw "Please close $binary before rebuilding."
     }
     [void][IO.Directory]::CreateDirectory($target)
+    if($Mode -eq 'Release'){[void][IO.Directory]::CreateDirectory((Join-Path $root 'Media'))}
     & python scripts\build_web.py $target
     if ($LASTEXITCODE -ne 0) {throw 'Web build failed.'}
     if ($Mode -eq 'Web') {return}
     & "$PSScriptRoot\prepare.ps1" -Target $target
     $engine=Join-Path $target 'engine'
     [void][IO.Directory]::CreateDirectory($engine)
-    foreach($file in 'worker.py','clip.py','waveform.py'){
+    foreach($file in 'worker.py','clip.py','waveform.py','mkv.py'){
         Copy-Item -LiteralPath "src\engine\$file" -Destination $engine -Force
     }
     Copy-Item -LiteralPath 'assets\sample\coast-evening.png' -Destination (Join-Path $engine 'coast.png') -Force
@@ -28,10 +29,10 @@ try {
     $flags=@('/nologo','/target:winexe','/platform:x64','/codepage:65001','/win32icon:assets\brand\app.ico',
              '/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.Web.Extensions.dll',
              "/reference:$target\Microsoft.Web.WebView2.WinForms.dll","/reference:$target\Microsoft.Web.WebView2.Core.dll")
-    $sources=@('src\desktop\Studio.cs','src\desktop\WindowFrame.cs','src\desktop\LocalAI.cs')
+    $sources=@('src\desktop\Studio.cs','src\desktop\WindowFrame.cs','src\desktop\LocalAI.cs','src\desktop\MediaLibrary.cs')
     if(!$release){
         $symbols=@{Smoke='CHECK'; Fullscreen='CHECK;FULLCHECK'; Wave='CHECK;AICHECK;WAVECHECK';
-                   Clips='CHECK;AICHECK;CLIPCHECK'; AI='CHECK;AICHECK'; Storage='CHECK;STORAGECHECK'}
+                   Clips='CHECK;AICHECK;CLIPCHECK'; MKV='CHECK;AICHECK;MKVCHECK;CLIPCHECK'; Library='CHECK;AICHECK;LIBRARYCHECK'; AI='CHECK;AICHECK'; Storage='CHECK;STORAGECHECK'}
         $flags+='/define:'+$symbols[$Mode]
         $sources+=@(Get-ChildItem -Path 'tests\desktop\*.cs' -File | ForEach-Object {$_.FullName})
     }

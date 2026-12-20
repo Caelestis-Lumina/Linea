@@ -97,6 +97,7 @@
   let frame=0;
   function halt(){
    cancelAnimationFrame(frame);viewer.pause();viewer.hidden=true;previewBtn.textContent='预览片段';
+   mkv.stopPreview();
   }
   // A queued close from the previous dialog can arrive after preview reopens.
   function closePreview(){
@@ -108,7 +109,8 @@
   function preview(){
    if(!viewer.hidden){halt();return}
    const a=from.read(),b=to.read();
-   if(!viewer.getAttribute('src'))viewer.src=player.currentSrc||player.src;
+   function failed(){if(viewer.isConnected&&!viewer.hidden){halt();toast('暂时无法预览此片段。')}}
+   if(!mkv.startPreview(viewer,a,failed)&&!viewer.getAttribute('src'))viewer.src=player.currentSrc||player.src;
    if(!file)viewer.poster=$('art').src;
    viewer.hidden=false;viewer.currentTime=a;previewBtn.textContent='停止预览';
    function check(){
@@ -116,22 +118,22 @@
     frame=requestAnimationFrame(check);
    }
    viewer.play().then(()=>{if(!viewer.hidden)check()}).catch(e=>{
-    if(e.name!=='AbortError'&&viewer.isConnected){halt();toast('暂时无法预览此片段。')}
+    if(e.name!=='AbortError')failed();
    });
   }
   viewer.onclick=halt;viewer.onended=halt;
   make('hr');
-  make('p','只导出所选范围的原片内容，声音取自第一条音轨。外挂字幕和草稿不会写入文件。');
+  make('p','只导出所选范围的原片内容，声音取自当前音轨。字幕轨和草稿不会写入文件。');
   const save=action('选择保存位置…',()=>{
    const a=from.read(),b=to.read();
    if(save.disabled||!(a>=0&&b>a&&b<=duration))return;
    halt();
    const id='clip-'+(++serial);
-   const msg={op:'clip',id,sample:!file,audio:kind.value==='m4a',start:a,end:b,duration};
+   const msg={op:'clip',id,sample:!file,audio:kind.value==='m4a',audioTrack:mkv.audioTrack(),start:a,end:b,duration};
    activeClip={id,session:importID,from:showTime(a),to:showTime(b),kind:kind.value,progress:-1,
      label:name+'　·　'+showTime(a)+' — '+showTime(b)};
    try{
-    if(file)port.postMessageWithAdditionalObjects(msg,[file]);else port.postMessage(msg);
+    if(file)shelf.postMedia(msg);else port.postMessage(msg);
     status();
    }catch{
     activeClip=null;toast('无法读取原片，请重新打开影片。');

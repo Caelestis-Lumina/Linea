@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'src/web'
 SAMPLE = ROOT / 'assets/sample'
 BRAND = ROOT / 'assets/brand'
-JS = ('editor', 'revisions', 'timeline', 'dialogs', 'cinema', 'local', 'clips', 'ambient', 'markers')
-CSS = ('cinema', 'surfaces', 'window')
+JS = ('editor', 'revisions', 'timeline', 'mkv', 'shelf', 'dialogs', 'cinema', 'local', 'clips', 'ambient', 'markers', 'shuttle')
+CSS = ('cinema', 'surfaces', 'window', 'shelf')
 
 
 def read(path):

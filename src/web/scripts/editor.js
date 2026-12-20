@@ -1,6 +1,8 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const paths={
+ shelf:'M3 4h5v16H3ZM11 4h3v16h-3ZM16.5 5l3.5-1 3 15-3.5 1Z',
+ refresh:'M20 10a8 8 0 1 0-1.7 7M20 4v6h-6',
  heart:'M12 21 3.8 13C-1.5 7.4 5.6.3 11 5.4l1 1 1-1C18.4.3 25.5 7.4 20.2 13Z',
  cut:'M8.2 8.2 21 21M8.2 15.8 21 3M9 6a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM9 18a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z',
  more:'M4 12a.8.8 0 1 0 0 .01M12 12a.8.8 0 1 0 0 .01M20 12a.8.8 0 1 0 0 .01',
@@ -41,7 +43,7 @@ let fail=false;
 function write(k,v){try{localStorage.setItem('tingye.1.'+k,JSON.stringify(v));fail=false}catch{fail=true;toast('本地存储空间不足，请及时导出字幕。')}}
 const defaultKeys={play:'Space',back:'Alt+[',forward:'Alt+]',mark:'Alt+M',reveal:'Alt+U',confirm:'Enter',skip:'Alt+I',fullscreen:'Alt+F'};
 const keyNames={play:'播放 / 暂停',back:'回到上一标记并重听',forward:'下一标记',mark:'手动打点',reveal:'查看原文',confirm:'确认本段',skip:'跳过并继续',fullscreen:'进入 / 退出全屏'};
-const prefs={theme:'light',hold:false,peekPause:true,width:59,size:21,rate:1,...read('prefs')};
+const prefs={theme:'light',hold:false,peekPause:true,width:59,size:21,seekStep:3,rate:1,...read('prefs')};
 const prior={play:'F2',replay:'F3',reveal:'F4',switch:'Ctrl+J',confirm:'Enter',skip:'F6',mark:'F7'};
 const savedKeys=prefs.keys||{};
 prefs.keys={...defaultKeys};
@@ -132,7 +134,7 @@ function render(){
  $('wavebutton').title='音频波形与标记 · '+(proj.points.length-1)+' 个标记'+(duration>60?' · 展开一分钟，拖至边缘连续移动':'');
  revisions.enter();
  timeline.marks();
- $('tracks').classList.toggle('active',watching&&(proj.showEn||proj.showZh));
+ $('tracks').classList.toggle('active',watching&&(mkv.picture()||proj.showEn||proj.showZh));
  updateState();paint();
 }
 function paint(){
@@ -141,8 +143,10 @@ function paint(){
  if(!$('peek').hidden)window.screenCaptions?.refresh(t);
  timeline.follow(t);
  $('seek').value=t;$('time').textContent=time(t);$('needle').style.left=timeline.percent(t)+'%';
+ mkv.drawPictures();
+ const textVisible=watching&&!mkv.picture();
  for(const lang of ['en','zh']){
-  const cap=watching&&proj['show'+(lang==='en'?'En':'Zh')]?
+  const cap=textVisible&&proj['show'+(lang==='en'?'En':'Zh')]?
      (lang==='en'&&!proj.en.length?window.localAssistant?.caption(t)||'':proj[lang].filter(c=>c.s<=t&&c.e>t).map(c=>c.t).join(' ')):'';
   const el=$(lang==='en'?'subEn':'subZh');if(el.textContent!==cap)el.textContent=cap;
  }
@@ -286,7 +290,7 @@ $('seek').oninput=()=>{stop();hideAnswer();player.currentTime=+$('seek').value;i
 $('speed').onclick=()=>{const speeds=[.5,.75,.9,1,1.25,1.5];prefs.rate=speeds[(speeds.indexOf(prefs.rate)+1)%speeds.length];applyPrefs()};
 $('volume').onclick=()=>{player.muted=!player.muted;$('volume').innerHTML=icon(player.muted?'mute':'sound')};
 $('watch').onclick=()=>{
- if(!watching&&(!proj.en.length&&!proj.zh.length&&!window.localAssistant?.hasTranscript()||!proj.showEn&&!proj.showZh)){library(false);return}
+ if(!watching&&!mkv.picture()&&(!proj.en.length&&!proj.zh.length&&!window.localAssistant?.hasTranscript()||!proj.showEn&&!proj.showZh)){library(false);return}
  watching=!watching;hideAnswer();render();snap();
  toast(watching?'影片字幕已开启':'影片字幕已隐藏');
 };

@@ -22,23 +22,26 @@ def commit(p,data):
     temp=p.with_suffix('.'+str(os.getpid())+'.partial')
     temp.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),'utf8')
     os.replace(temp,p)
-def key_for(media):
+def key_for(media,track=0):
     st=media.stat()
     with media.open('rb') as reader:
         sig=hashlib.sha256(reader.read(65536))
         if st.st_size>65536:
             reader.seek(st.st_size-65536);sig.update(reader.read())
-    return CACHE/('en-'+digest([5,st.st_size,st.st_mtime_ns,sig.hexdigest()])+'.json')
-def audio_chunks(path):
-    """Decode first audio track, finding a quiet boundary near every four minutes."""
+    # Reuse existing first-track results, but never share dialogue between dubs.
+    identity=[5,st.st_size,st.st_mtime_ns,sig.hexdigest()]
+    if track:identity.append(track)
+    return CACHE/('en-'+digest(identity)+'.json')
+def audio_chunks(path,track=0):
+    """Decode the selected audio track, finding a quiet boundary near every four minutes."""
     import av, numpy as np
     hz=16000; span=240*hz; pad=12*hz
     with path.open('rb') as reader, av.open(reader,mode='r',options={'protocol_whitelist':'file,pipe'}) as src:
-        if not src.streams.audio:raise ValueError('影片没有可读取的音轨')
+        if not 0<=track<len(src.streams.audio):raise ValueError('影片没有可读取的音轨')
         origin=(src.start_time or 0)/av.time_base
         resampler=av.AudioResampler(format='s16',layout='mono',rate=hz)
         def frames():
-            for frame in src.decode(audio=0):
+            for frame in src.decode(audio=track):
                 yield from resampler.resample(frame)
             yield from resampler.resample(None)
         window=np.zeros(span+pad*2,dtype=np.float32)
@@ -66,10 +69,10 @@ def audio_chunks(path):
             actual=max(actual,offset+len(data));pos+=len(data)
         if actual>prev_cut-start:yield prev_cut/hz,window[prev_cut-start:actual]
 
-def speech_windows(path):
+def speech_windows(path,track=0):
     """Don't map a word over a long gap that VAD removed from the recording."""
     from faster_whisper.vad import get_speech_timestamps,VadOptions
-    for start,audio in audio_chunks(path):
+    for start,audio in audio_chunks(path,track):
         speech=get_speech_timestamps(audio,vad_options=VadOptions(min_silence_duration_ms=650,speech_pad_ms=340))
         if not speech:continue
         first=last=None
@@ -80,13 +83,13 @@ def speech_windows(path):
             if first is None:first=part['start']
             last=part['end']
         yield start+first/16000,audio[first:last]
-def decode(media,device,duration):
+def decode(media,device,duration,track=0):
     import numpy as np
     from faster_whisper import WhisperModel
     model=WhisperModel(str(ASR),device=device,compute_type='float16' if device=='cuda' else 'int8',cpu_threads=8,local_files_only=True)
     progress(2,'正在识别英文 · '+('显卡' if device=='cuda' else 'CPU'))
     results=[];last=1
-    for offset,audio in speech_windows(media):
+    for offset,audio in speech_windows(media,track):
         if not audio.size or np.max(np.abs(audio))<.0001:continue
         segments,info=model.transcribe(audio,language='en',task='transcribe',word_timestamps=True,
                 condition_on_previous_text=False,beam_size=5,temperature=0,vad_filter=True,
@@ -116,7 +119,8 @@ def decode(media,device,duration):
             if n>last:progress(n,'正在识别英文 · '+('显卡' if device=='cuda' else 'CPU'));last=n
     return results
 def transcribe(req):
-    media=Path(req['path']);p=key_for(media)
+    track=req.get('audioTrack',0)
+    media=Path(req['path']);p=key_for(media,track)
     old=cached(p)
     if old and not req.get('force'):
         emit('transcript',cached=True,**old);return
@@ -131,11 +135,11 @@ def transcribe(req):
     duration=float(req.get('duration') or 1)
     try:
         if not ctranslate2.get_cuda_device_count() or os.getenv('TINGYE_CPU'):raise RuntimeError('CPU requested')
-        device='cuda';results=decode(media,device,duration)
+        device='cuda';results=decode(media,device,duration,track)
     except (RuntimeError,OSError) as exc:
         print('GPU unavailable',str(exc)[:350],file=sys.stderr)
         progress(1,'正在改用 CPU 识别')
-        device='cpu';results=decode(media,device,duration)
+        device='cpu';results=decode(media,device,duration,track)
     if not results:raise ValueError('本片没有识别到英文对白，请检查音轨。')
     data=dict(segments=results,device=device)
     commit(p,data)

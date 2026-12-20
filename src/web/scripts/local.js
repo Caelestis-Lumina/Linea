@@ -6,8 +6,8 @@ window.localAssistant=(()=>{
  let device='',lastError='',showingTranslation=false,screenReply=null;
  function send(op,payload={},withMedia=false){
   const msg={id:String(++sequence),op,...payload};
-  if(withMedia){msg.sample=!file;msg.duration=duration}
-  if(withMedia&&file)port.postMessageWithAdditionalObjects(msg,[file]);else port.postMessage(msg);
+  if(withMedia){msg.sample=!file;msg.duration=duration;msg.audioTrack=mkv.audioTrack()}
+  if(withMedia&&file)shelf.postMedia(msg);else port.postMessage(msg);
   return msg.id;
  }
  function cancel(id){if(id)port.postMessage({op:'cancel',id})}
@@ -28,8 +28,8 @@ window.localAssistant=(()=>{
    $('aiProgress').value=progress;
   }
  }
- function attach(){
-  if(!enabled||!ready||attached===importID)return;
+ function attach(force=false){
+  if(!enabled||!ready||(!force&&attached===importID))return;
   cancel(probe);cancel(job);dismiss();
   attached=importID;probe='';job='';progress=0;transcript=[];device='';lastError='';
   source=read('source.'+key)||'自动';
@@ -54,7 +54,7 @@ window.localAssistant=(()=>{
    if(proj.en.length)choose('AI 参考的英文来源',{'自动':'优先已识别的音轨','字幕':'优先导入的字幕'},source,v=>{source=v;write('source.'+key,v)});
    action('导出机器英文 SRT',saveMachine);
   }
-  make('p','只处理本机影片的第一条音轨。识别结果带有逐词时间，所有轮次共用，不会改动你的打点和草稿。点「AI 参考」才翻译当前一句。');
+  make('p','识别当前音轨的英文对白。不同音轨的结果分开保存，所有轮次共用，不会改动你的打点和草稿。点「AI 参考」才翻译当前一句。');
   if(!transcript.length&&proj.en.length)make('p','已有英文字幕时，可直接点「AI 参考」翻译，无需重新识别。');
   action(transcript.length?'重新识别整片':'开始识别整片',startRecognition,'primary').id='aiBegin';
   if(transcript.length)action('完成',closePanel);
@@ -172,7 +172,7 @@ window.localAssistant=(()=>{
   update();
   if($('aiDialog')&&$('panel').open)manage();
  });
- return {attach,dismiss,caption,english,translateOnScreen,
+ return {attach,dismiss,caption,english,translateOnScreen,recognizing:()=>!!job,
   dialogue:()=>attached===importID?transcript:[],
   hasTranscript:()=>!!transcript.length,isTranslation:()=>showingTranslation};
 })();

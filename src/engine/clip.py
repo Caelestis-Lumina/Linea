@@ -32,7 +32,7 @@ def extract(job):
         args+=['-map','0:V:0','-vf',filters,
                '-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-threads','6','-fps_mode','vfr',
                '-enc_time_base:v','1:90000','-bf','0','-bsf:v',f"setts=duration='max(1,min(if(gt(DURATION,1),DURATION,9000),{round(length*90000)}-PTS))'"]
-    args+=['-map','1:a:0' if still else '0:a:0','-c:a','aac','-b:a','192k','-ac','2','-ar','48000',
+    args+=['-map','1:a:0' if still else f"0:a:{job.get('audioTrack',0)}",'-c:a','aac','-b:a','192k','-ac','2','-ar','48000',
            '-sn','-dn','-map_metadata','-1','-map_chapters','-1','-movflags','+faststart',
            '-f','ipod' if audio else 'mp4',str(dest)]
     with tempfile.TemporaryFile() as err,subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,

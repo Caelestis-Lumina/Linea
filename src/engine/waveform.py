@@ -19,7 +19,7 @@ def peaks(job):
     proc = subprocess.run([
         imageio_ffmpeg.get_ffmpeg_exe(), '-nostdin', '-hide_banner', '-loglevel', 'error',
         '-protocol_whitelist', 'file', '-ss', f'{start:.6f}', '-i', job['path'],
-        '-t', f'{end-start:.6f}', '-map', '0:a:0', '-vn', '-sn', '-dn',
+        '-t', f'{end-start:.6f}', '-map', f"0:a:{job.get('audioTrack',0)}", '-vn', '-sn', '-dn',
         '-af', 'aresample=8000:async=1:first_pts=0', '-ac', '1', '-ar', str(RATE),
         '-c:a', 'pcm_s16le', '-f', 's16le', 'pipe:1'],
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,

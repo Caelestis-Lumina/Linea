@@ -13,6 +13,43 @@ sealed partial class Studio
 {
     readonly JavaScriptSerializer codec=new JavaScriptSerializer {MaxJsonLength=32*1024*1024};
     readonly Dictionary<string,Process> tasks=new Dictionary<string,Process>();
+    // Each video element pulls one buffer at a time. A paused player stops
+    // reading, so the pipe also bounds FFmpeg's work and memory use.
+    readonly Dictionary<string,byte[]> streams=new Dictionary<string,byte[]>();
+    async Task ReadStream(CoreWebView2 core,string id){
+        byte[] bytes;
+        if(!streams.TryGetValue(id,out bytes)||bytes==null)return;
+        var proc=tasks[id];
+        streams[id]=null;
+        int n=0;
+        try{
+            var pipe=proc.StandardOutput.BaseStream;
+            int status=await Task.Run(()=>{
+                do{
+                    int count=pipe.Read(bytes,n,bytes.Length-n);
+                    if(count==0){proc.WaitForExit();return proc.ExitCode;}
+                    n+=count;
+                }while(n<65536);
+                return 0;
+            });
+            Process current;
+            if(!tasks.TryGetValue(id,out current)||proc!=current)return;
+            if(status!=0)throw new IOException();
+            if(n==0){
+                FinishTask(id);Reply(id,new {@event="end"});return;
+            }
+            streams[id]=bytes;
+            using(var buffer=core.Environment.CreateSharedBuffer((ulong)n)){
+                Marshal.Copy(bytes,0,buffer.Buffer,n);
+                core.PostSharedBufferToScript(buffer,CoreWebView2SharedBufferAccess.ReadOnly,codec.Serialize(new {id=id}));
+            }
+        }catch(Exception){
+            Process current;
+            if(!tasks.TryGetValue(id,out current)||proc!=current)return;
+            CancelTask(id);
+            Reply(id,new {@event="error",message="MKV 兼容播放失败，请检查影片和本机媒体组件。"});
+        }
+    }
     // The Python launcher and translation engine can each spawn a child process.
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
     static extern IntPtr CreateJobObject(IntPtr attributes,string name);
@@ -89,11 +126,7 @@ sealed partial class Studio
 #if CHECK
             return Path.GetFullPath(Path.Combine(root,@"..\..\..\local-ai"));
 #else
-            var project=Path.GetFullPath(Path.Combine(root,@"..\.."));
-            if(String.Equals(Path.Combine(project,@"dist\Linea"),root.TrimEnd(Path.DirectorySeparatorChar),StringComparison.OrdinalIgnoreCase)
-               && File.Exists(Path.Combine(project,@"scripts\build.ps1")))
-                return Path.Combine(project,"local-ai");
-            return bundled;
+            return Path.Combine(projectRoot,"local-ai");
 #endif
         }
     }
@@ -123,6 +156,7 @@ sealed partial class Studio
         }catch(Exception){FinishTask(id);Reply(id,new { @event="error",message="本地结果格式异常，请重试。" });}
     }
     void FinishTask(string id){
+        streams.Remove(id);
         DiscardClip(id);
         Process p;
         if(!tasks.TryGetValue(id,out p))return;
@@ -148,18 +182,25 @@ sealed partial class Studio
         core.Settings.IsWebMessageEnabled=true;
         bool exists=File.Exists(py)&&File.Exists(worker);
         core.NavigationCompleted+=(sender,e)=>{
-            if(e.IsSuccess&&page.Equals(new Uri(core.Source)))Reply("ready",new {enabled=exists,clip=exists&&File.Exists(Path.Combine(aiRoot,"clip.py")),wave=exists&&File.Exists(Path.Combine(aiRoot,"waveform.py"))});
+            if(e.IsSuccess&&page.Equals(new Uri(core.Source)))Reply("ready",new {
+                folder=mediaFolder,enabled=exists,clip=exists&&File.Exists(Path.Combine(aiRoot,"clip.py")),
+                wave=exists&&File.Exists(Path.Combine(aiRoot,"waveform.py")),
+                mkv=exists&&File.Exists(Path.Combine(aiRoot,"mkv.py"))});
         };
         FormClosing+=(sender,e)=>{foreach(string id in new List<string>(tasks.Keys))CancelTask(id);};
         core.WebMessageReceived+=async (sender,e)=>{
             string id="";
             try{
-                    if(!exists||!page.Equals(new Uri(e.Source))||e.WebMessageAsJson.Length>20000||
+                    if(!page.Equals(new Uri(e.Source))||e.WebMessageAsJson.Length>20000||
                        !e.WebMessageAsJson.StartsWith("{",StringComparison.Ordinal))return;
                 var raw=codec.Deserialize<Dictionary<string,object>>(e.WebMessageAsJson);
                 id=(string)raw["id"];
                 if(String.IsNullOrEmpty(id)||id.Length>80)return;
                 var op=(string)raw["op"];
+                if(op=="libraryScan"||op=="libraryFolder"||op=="libraryFiles"){
+                    await MediaRequest(core,id,op,raw);return;
+                }
+                if(!exists)return;
                 if(op=="locateClip"){
                     if(!String.IsNullOrEmpty(savedClip)&&File.Exists(savedClip))
                         Process.Start(new ProcessStartInfo("explorer.exe","/select,\""+savedClip+"\""){UseShellExecute=true});
@@ -167,25 +208,51 @@ sealed partial class Studio
                     return;
                 }
                 if(op=="cancel"){CancelTask(id);return;}
+                if(op=="mkvRead"){await ReadStream(core,id);return;}
                 if(tasks.ContainsKey(id))return;
-                if(tasks.Count>=3)throw new Exception();
+                bool mkv=op=="mkvInfo"||op=="mkvStream"||op=="mkvSub"||op=="mkvPicture";
+                if(op=="mkvStream"?streams.Count>=2:tasks.Count-streams.Count>=3)throw new Exception();
                 var job=new Dictionary<string,object>();
                 job["op"]=op;
-                if(op=="transcribe"||op=="probe"||op=="clip"||op=="wave"){
+                if(op=="transcribe"||op=="probe"||op=="clip"||op=="wave"||mkv){
                     string media;
-                    if((bool)raw["sample"])media=Path.Combine(aiRoot,"coast.wav");
+                    if(!mkv&&(bool)raw["sample"])media=Path.Combine(aiRoot,"coast.wav");
                     else{
-                        if(e.AdditionalObjects==null||e.AdditionalObjects.Count!=1)throw new Exception();
-                        var chosen=e.AdditionalObjects[0] as CoreWebView2File;
-                        if(chosen==null)throw new Exception();
-                        media=chosen.Path;
+                        if(raw.ContainsKey("libraryToken"))media=LibraryFile((string)raw["libraryToken"],true);
+                        else{
+                            if(e.AdditionalObjects==null||e.AdditionalObjects.Count!=1)throw new Exception();
+                            var chosen=e.AdditionalObjects[0] as CoreWebView2File;
+                            if(chosen==null)throw new Exception();
+                            media=chosen.Path;
+                        }
                         string ext=Path.GetExtension(media).ToLowerInvariant();
+                        if(mkv&&ext!=".mkv")throw new Exception();
                         if(!new HashSet<string>{".mp4",".webm",".mov",".m4v",".mkv",".avi",".mpeg",".mpg",".wav",".m4a",".mp3",".ogg",".ogv",".aac",".flac",".ts",".m2ts",".wmv"}.Contains(ext))throw new Exception();
                     }
                     if(!File.Exists(media))throw new Exception();
                     job["path"]=media;
-                    job["duration"]=Convert.ToDouble(raw["duration"]);
+                    if(raw.ContainsKey("audioTrack")){
+                        int track=Convert.ToInt32(raw["audioTrack"]);
+                        if(track<0||track>65535)throw new Exception();
+                        job["audioTrack"]=track;
+                    }
+                    if(!mkv)job["duration"]=Convert.ToDouble(raw["duration"]);
                     job["force"]=raw.ContainsKey("force")&&(bool)raw["force"];
+                    if(op=="mkvStream"){
+                        double start=Convert.ToDouble(raw["start"]);
+                        if(!(start>=0&&start<=TimeSpan.MaxValue.TotalSeconds))throw new Exception();
+                        job["start"]=start;job["copy"]=(bool)raw["copy"];job["hevc"]=(bool)raw["hevc"];
+                    }
+                    if(op=="mkvSub"||op=="mkvPicture"){
+                        int index=Convert.ToInt32(raw["index"]);
+                        if(index<0)throw new Exception();
+                        job["index"]=index;
+                        if(op=="mkvPicture"){
+                            int start=Convert.ToInt32(raw["start"]);
+                            if(start<0)throw new Exception();
+                            job["start"]=start;
+                        }
+                    }
                     if(op=="wave"){
                         double a=Convert.ToDouble(raw["start"]),b=Convert.ToDouble(raw["end"]);
                         if(!(a>=0 && b>a && b-a<=60.001 && b<=Convert.ToDouble(job["duration"])+.001))throw new Exception();
@@ -199,7 +266,7 @@ sealed partial class Studio
                 } else if(op=="translate"){
                     foreach(var k in new []{"before","target","after"}) job[k]=(string)raw[k];
                 } else return;
-                var pi=new ProcessStartInfo(py,"-I -B -X utf8 "+(op=="clip"?"clip.py":op=="wave"?"waveform.py":"worker.py")){
+                var pi=new ProcessStartInfo(py,"-I -B -X utf8 "+(mkv?"mkv.py":op=="clip"?"clip.py":op=="wave"?"waveform.py":"worker.py")){
                     WorkingDirectory=aiRoot,UseShellExecute=false,CreateNoWindow=true,
                     RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
                     StandardOutputEncoding=new UTF8Encoding(false),StandardErrorEncoding=new UTF8Encoding(false)
@@ -231,10 +298,15 @@ sealed partial class Studio
                 if(group!=IntPtr.Zero&&!AssignProcessToJobObject(group,proc.Handle)){
                     groups.Remove(id);CloseHandle(group);
                 }
-                proc.BeginErrorReadLine();proc.BeginOutputReadLine();
+                proc.BeginErrorReadLine();
+                if(op!="mkvStream")proc.BeginOutputReadLine();
                 var bytes=Encoding.UTF8.GetBytes(codec.Serialize(job)+"\n");
                 proc.StandardInput.BaseStream.Write(bytes,0,bytes.Length);
                 proc.StandardInput.Close();
+                if(op=="mkvStream"){
+                    streams[id]=new byte[256*1024];
+                    await ReadStream(core,id);
+                }
             }catch(Exception){
                 CancelTask(id);Reply(id,new {@event="error",message="无法打开本地模型或音轨，请重新选择影片后再试。"});
             }

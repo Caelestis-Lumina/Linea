@@ -17,6 +17,11 @@ sealed partial class Studio {
    var node=(Dictionary<string,object>)doc["root"];
    var query=codec.Serialize(new {nodeId=node["nodeId"],selector="#pickVideo"});
    var input=codec.Deserialize<Dictionary<string,object>>(await core.CallDevToolsProtocolMethodAsync("DOM.querySelector",query));
+#if LIBRARYCHECK
+   await CheckLibrary(core,log);
+#elif MKVCHECK
+   await CheckMatroska(core,input["nodeId"],log);
+#else
    string testFile=Path.GetFullPath(Path.Combine(root,@"..\coast.mp4"));
 #if WAVECHECK
    testFile=Path.GetFullPath(Path.Combine(root,@"..\long-wave.mp4"));
@@ -155,6 +160,7 @@ sealed partial class Studio {
    }
    await log("[window.testErrors,document.activeElement.id,!!$('ambient').querySelector('.visible'),$('peek').innerText]");
    await js("hideAnswer();prefs.theme='light';applyPrefs()");
+#endif
 #endif
    File.AppendAllText(report,"PASS\n");
   } catch(Exception ex){File.AppendAllText(report,ex.ToString());}

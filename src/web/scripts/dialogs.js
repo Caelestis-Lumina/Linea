@@ -24,6 +24,14 @@ function check(label,yes,fn){
 }
 function settings(){
  modal('偏好设置');
+ shelf.folderSetting();
+ const step=make('input','','',setting('全屏方向键跳转（秒）'));
+ step.type='number';step.min='.1';step.max='600';step.step='.1';step.value=prefs.seekStep;
+ step.id='seekStep';step.setAttribute('aria-label','全屏方向键跳转（秒）');
+ step.onchange=()=>{
+  if(step.checkValidity()&&step.valueAsNumber>0){prefs.seekStep=step.valueAsNumber;applyPrefs()}
+  else{step.value=prefs.seekStep;toast('请输入 0.1 至 600 秒，最多一位小数。')}
+ };
  choose('外观',{light:'暖纸白',dark:'炭灰',system:'跟随 Windows'},prefs.theme,v=>{prefs.theme=v;applyPrefs()});
  check('窗口背景缓慢流动',prefs.motion!==false,v=>{prefs.motion=v;applyPrefs()});
  check('使用 Linea 指针',prefs.customCursor!==false,v=>{prefs.customCursor=v;applyPrefs()});
@@ -39,6 +47,7 @@ function hotkeys(){
  modal('快捷键');
  make('p','听写时，Tab 在播放器、英文框、中文框之间循环。Shift + Tab 反向切换。按住 Alt 查看提示。');
  make('p','全屏观影时，Enter 收起或显示菜单和播放条。在输入框里，Enter 仍按确认快捷键设置执行。');
+ make('p','全屏观影时，短按 ← / → 跳转 '+prefs.seekStep+' 秒，长按以 3 倍速快退或快进，松开后恢复。跳转秒数可在偏好设置中修改。');
  make('p','空格在输入框中正常打字。在播放器中播放或暂停。只有手动打点会新增标记。');
  make('p',prefs.keys.reveal+' 在看影片时显示画面下方的字幕，写字幕时在草稿下方显示参考。');
  make('p','展开波形后，拖动标记或双击输入时间。选中后用 ← → 移动 0.1 秒，按住 Shift 微调 0.01 秒。Delete 删除所选标记，两段都有自写字幕时会先询问是否合并。');
@@ -200,55 +209,91 @@ function library(video=true){
  if(video){
   make('p','当前影片　'+name);
   action('选择本地视频…',()=>$('pickVideo').click(),'primary');
-  make('p','建议使用浏览器支持的 MP4 或 WebM。先打开影片，再加载与它对应的字幕文件。');
+  make('p',mkv.available()?'支持 MP4、WebM 和 MKV。波形、听写和片段导出使用当前音轨。':'可打开 MP4、WebM 和浏览器能直接解码的 MKV。');
   if(player!==sample)action('返回《海岸列车》示例',()=>openMedia(null));
   make('hr');
  }
+ if(!ready){make('p','正在打开影片，打开后即可选择字幕。');return}
+ mkv.audioMenu();mkv.pictureMenu(video);
+ if(mkv.picture()){action('完成',closePanel,'primary');return}
+ shelf.subMenu();
+ mkv.subtitles();
  for(const lang of ['En','Zh']){
   const label=(lang==='En'?'英文':'中文'),prop=lang.toLowerCase();
-  action(label+'字幕　·　'+(proj[prop+'Name']||'选择 SRT / VTT 文件…'),()=>$('pick'+lang).click());
+  action(label+'字幕　·　'+(proj[prop+'Name']||'选择 SRT / VTT / ASS 文件…'),()=>$('pick'+lang).click());
   check('观影时显示'+label,proj['show'+lang],v=>{proj['show'+lang]=v;render();snap()});
  }
  make('p','播放器中的 CC 控制影片字幕。开始输入时会自动隐藏字幕。点「查看原文」可对照当前段落。');
  action('完成',closePanel,'primary');
 }
 $('open').onclick=$('title').onclick=()=>library(true);$('tracks').onclick=()=>library(false);
-function openMedia(f){
+function openMedia(f,sidecars=[],token=''){
  stop();snap();closePanel();hideAnswer();ready=false;importID++;
- if(mediaURL){movie.removeAttribute('src');movie.load();URL.revokeObjectURL(mediaURL);mediaURL=null}
+ movie.onerror=movie.onloadedmetadata=movie.onloadeddata=null;
+ mkv.reset();
+ shelf.attach(sidecars,token);
+ if(movie.hasAttribute('src')){movie.removeAttribute('src');movie.load()}
+ if(mediaURL){URL.revokeObjectURL(mediaURL);mediaURL=null}
  file=f;player=f?movie:sample;name=f?f.name.replace(/\.[^.]+$/,''):'海岸列车';key=f?['video',f.name,f.size,f.lastModified].join('-'):'sample';
  timeline.reset();player.muted=false;$('volume').innerHTML=icon('sound');
  if(!f){duration=sample.duration||14.051;resetProject();return}
  const session=importID;
- movie.onloadedmetadata=()=>{if(importID!==session)return;duration=movie.duration;if(!Number.isFinite(duration)||!duration){movie.onerror();return}resetProject();toast('可从影片名称旁的菜单加载字幕')};
- movie.onerror=()=>{if(session!==importID)return;openMedia(null);toast('当前浏览器无法解码这部影片，已返回示例。请尝试 MP4 或 WebM。')};
+ function failed(message){if(session!==importID)return;openMedia(null);toast(message)}
+ function loaded(seconds){
+  if(session!==importID)return;
+  duration=seconds;resetProject();
+  shelf.match();
+  toast(mkv.hasSubs()?'点片名可选择 MKV 内封字幕':'可从影片名称旁的菜单加载字幕');
+ }
+ if(/\.mkv$/i.test(f.name)){
+  $('filename').textContent='正在打开 '+name+'…';
+  mkv.open(loaded,failed);return;
+ }
+ movie.onloadedmetadata=()=>{if(!Number.isFinite(movie.duration)||!movie.duration){movie.onerror();return}loaded(movie.duration)};
+ movie.onerror=()=>failed('当前浏览器无法解码这部影片，已返回示例。请尝试 MP4 或 WebM。');
  mediaURL=URL.createObjectURL(f);movie.src=mediaURL;movie.load();
 }
 $('pickVideo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openMedia(f)};
-function parseSubs(text){
+function parseSubs(text,lang){
  const lines=text.replace(/^\uFEFF/,'').replace(/\r/g,'').split('\n'),out=[];
  const secs=x=>x.replace(',','.').split(':').reduce((a,v)=>60*a+Number(v),0);
+ function cue(s,e,rows){
+  let parts=rows.map(x=>x.replace(/<[^>]*>|\{\\[^}]*\}/g,'').trim()).filter(Boolean);
+  const chinese=x=>/[\u3400-\u9fff]/.test(x);
+  if(lang&&parts.some(chinese)&&parts.some(x=>!chinese(x)&&/[a-z]/i.test(x))){
+   parts=parts.filter(x=>chinese(x)===(lang==='Zh'));
+  }
+  const t=parts.join(' ');
+  if(t&&e>s)out.push({s,e,t});
+ }
+ let format=['layer','start','end','style','name','marginl','marginr','marginv','effect','text'];
  for(let i=0;i<lines.length;i++){
+  if(/^Format:.*\bStart\b.*\bEnd\b.*\bText\s*$/i.test(lines[i]))format=lines[i].slice(7).toLowerCase().split(',').map(s=>s.trim());
+  if(/^Dialogue:/i.test(lines[i])){
+   const p=lines[i].slice(9).split(',');
+   cue(secs(p[format.indexOf('start')]||''),secs(p[format.indexOf('end')]||''),p.slice(format.length-1).join(',').replace(/\\h/g,' ').split(/\\[Nn]/));
+   continue;
+  }
   const m=lines[i].match(/^\s*((?:\d+:)?\d{1,2}:\d\d[.,]\d+)\s*-->\s*((?:\d+:)?\d{1,2}:\d\d[.,]\d+)/);if(!m)continue;
   const s=secs(m[1]),e=secs(m[2]);let rows=[];
   while(i+1<lines.length&&lines[i+1].trim()&&!lines[i+1].includes('-->'))rows.push(lines[++i]);
-  const t=rows.join(' ').replace(/<[^>]*>|\{\\[^}]*\}/g,'').trim();
-  if(t&&e>s)out.push({s,e,t});
+  cue(s,e,rows);
  }
  return out.sort((a,b)=>a.s-b.s);
 }
+function applySubs(lang,list,label){
+ const k=lang.toLowerCase();proj[k]=list;proj[k+'Name']=label;proj['show'+lang]=true;
+ snap();render();if($('panel').open)library(false);toast('已导入 '+list.length+' 条参考字幕');
+}
 for(const lang of ['En','Zh'])$('pick'+lang).onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
+ mkv.cancelSub();
  const session=importID;
  try{
-  if(f.size>8e6)throw Error();
-  const bytes=await f.arrayBuffer();let text=new TextDecoder().decode(bytes);
-  if(text.includes('\uFFFD'))text=new TextDecoder('gb18030').decode(bytes);
-  const list=parseSubs(text);if(session!==importID)return;
+  const list=parseSubs(await shelf.subText(f),lang);if(session!==importID)return;
   if(!list.length)throw Error();
-  const k=lang.toLowerCase();proj[k]=list;proj[k+'Name']=f.name;proj['show'+lang]=true;
-  snap();library(false);toast('已导入 '+list.length+' 条参考字幕');
- }catch{toast('无法读取这份字幕，请检查 SRT / VTT 格式。')}
+  applySubs(lang,list,f.name);
+ }catch{toast('无法读取这份字幕，请检查 SRT / VTT / ASS 格式。')}
 };
 function srtTime(t){const n=Math.round(t*1000);return pad(Math.floor(n/3600000))+':'+pad(Math.floor(n/60000)%60)+':'+pad(Math.floor(n/1000)%60)+','+String(n%1000).padStart(3,'0')}
 function download(type,only){

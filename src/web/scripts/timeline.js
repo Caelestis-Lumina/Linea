@@ -55,7 +55,7 @@ const timeline=(()=>{
   const id='wave-'+(++serial);
   pending={id,a,b,start,end};
   canvas.setAttribute('aria-busy','true');
-  try{port.postMessageWithAdditionalObjects({op:'wave',id,start,end,duration,sample:false},[file])}
+  try{shelf.postMedia({op:'wave',id,start,end,duration,sample:false,audioTrack:mkv.audioTrack()})}
   catch{pending=null;unavailable()}
  }
  port?.addEventListener('message',e=>{
@@ -142,9 +142,14 @@ const timeline=(()=>{
   if(value)load();
  }
  button.onclick=()=>{if(ready)setExpanded(!expanded)};
+ function changeAudio(){
+  cancel();browserJob++;cache.clear();levels=null;failed=false;
+  if(expanded){origin=left;draw();load()}
+ }
  function reset(){
-  endDrag();cancel();browserJob++;cache.clear();levels=null;
+  endDrag();
   left=origin=0;expanded=false;failed=false;seek.min=0;
+  changeAudio();
   seek.removeAttribute('title');seek.setAttribute('aria-label','播放进度');
   canvas.removeAttribute('aria-busy');
  }
@@ -194,5 +199,5 @@ const timeline=(()=>{
  window.addEventListener('resize',endDrag);
  document.addEventListener('fullscreenchange',endDrag);
  new ResizeObserver(draw).observe(canvas);
- return {reset,draw,marks,region,follow,percent,span,right,left:()=>left,dragging:()=>!!gesture};
+ return {reset,changeAudio,draw,marks,region,follow,percent,span,right,left:()=>left,dragging:()=>!!gesture};
 })();

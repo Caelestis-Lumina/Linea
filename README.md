@@ -24,6 +24,22 @@ The app interface and detailed setup guides are currently in Simplified Chinese.
 
 For a difficult exchange, **… → 导出片段** saves an MP4 with sound or an audio-only M4A. Choose marks or enter exact times. The export leaves out Linea's overlays and drafts.
 
+### Film library
+
+Open **影片库** to browse the poster grid. Source builds default to the Git-ignored `Media/` folder at the repository root. Choose another folder under **偏好设置 → 影片资源目录**. Click **刷新** after adding films.
+
+- Linea scans the selected folder and its immediate subfolders for MP4, MKV, WebM, MOV and M4V files. One folder per film works best.
+- Place a JPG, PNG or WebP with the same base name beside the film. A single-film folder can also use `poster.jpg` or `cover.jpg`. Linea shows a default poster when needed and always includes the title.
+- Linea matches one English and one Chinese subtitle track when available. In shared folders, use names like `Film.en.srt` and `Film.zh.srt`. Click the film title to choose other subtitles or embedded MKV tracks. Audio comes from the film itself.
+
+### Open an MKV
+
+Choose **打开影片** and select an MKV. The desktop app plays compatible streams directly and converts unsupported codecs locally on demand. The original file stays unchanged. Click the film title to choose tracks.
+
+- **MKV 音轨** selects the audio for playback, waveforms, English transcription and clip export. Changing tracks stops an active transcription. Linea keeps completed results separately for each track.
+- **观影字幕** lets you display a PGS, VobSub or DVB bitmap track. Use **CC** to toggle it or **Alt + U** to peek while watching. Linea displays the original images without OCR.
+- For text, select **文字字幕** and choose a track under **MKV 内封字幕**. Select **用作英文** for English or **用作中文** for Chinese. Repeat for a second track. Linea imports text and timing from SRT, ASS / SSA and WebVTT tracks without styling.
+
 ## Keyboard shortcuts
 
 | Key | Action |
@@ -34,6 +50,7 @@ For a difficult exchange, **… → 导出片段** saves an MP4 with sound or an
 | `Alt + [` / `Alt + ]` | Replay from the previous mark or jump to the next one. |
 | Alt + U | Show the reference. Choose toggle or hold in preferences. |
 | Alt + F | Enter or exit fullscreen. |
+| ← / → | In fullscreen, tap to jump back or forward by 3 seconds by default. Adjust the interval in preferences. Hold to rewind or fast-forward at 3× and release to resume the previous state. Rewind uses silent, repeated seeks. |
 | Enter | Confirm a draft while editing. In fullscreen with the editor closed, show or hide the controls. |
 
 Hold **Alt** for a shortcut reminder. See the [user guide](docs/使用说明.txt) for marker editing, undo, and other shortcuts.
@@ -41,7 +58,7 @@ Hold **Alt** for a shortcut reminder. See the [user guide](docs/使用说明.txt
 ## Local AI and data
 
 - English transcription uses `Systran/faster-whisper-large-v3`. Translation uses `unsloth/Qwen3-4B-Instruct-2507-GGUF` at `Q4_K_M` with nearby dialogue for context. The weights total about 5.6 GB. Once installed, both run locally without API keys. AI suggestions never replace your drafts.
-- Waveforms and clip export need the Python media packages only. You can skip both models for these features.
+- MKV compatibility playback, audio track selection, embedded subtitles, waveforms and clip export need only the [Python media packages](docs/LOCAL_AI.md). You can skip both models. The standalone web page uses the browser's built-in decoders.
 - Reopen the original video to resume. Linea keeps practice data in `%LOCALAPPDATA%\Tingye\WebView` for compatibility with older versions. Export SRT files regularly to back up your work.
 - Linea checks for `local-ai/` beside the executable first. A development build in `dist/Linea/` also checks the repository root. Personal data, caches, and model weights stay out of Git.
 
@@ -70,7 +87,7 @@ npm ci --ignore-scripts
 .\scripts\test.ps1 -Suite All
 ```
 
-You can also run `Storage`, `Fullscreen`, `Wave`, `Clips`, `AI`, or `Web` individually. Tests use separate browser profiles and translation caches. After changing the app icon, run `npm run icons` and rebuild.
+You can also run `Storage`, `Fullscreen`, `Wave`, `Clips`, `MKV`, `Library`, `AI`, or `Web` individually. Tests use separate browser profiles and translation caches. After changing the app icon, run `npm run icons` and rebuild.
 
 ## Repository layout
 

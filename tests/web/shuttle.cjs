@@ -1,0 +1,42 @@
+const {chromium}=require('playwright'),{pathToFileURL}=require('url'),assert=require('assert/strict');
+(async()=>{
+ const browser=await chromium.launch({channel:'msedge',headless:true,args:['--mute-audio']});
+ try{
+  const p=await browser.newPage({viewport:{width:1250,height:780}});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5000);
+  const js=s=>p.evaluate(s),keys=p.keyboard,wait=t=>p.waitForTimeout(t);
+  await p.goto(pathToFileURL('build/tests/host/studio.html').href);
+  await p.waitForFunction(()=>ready);
+  await js("player.currentTime=4;closeWriting()");
+  await keys.press('ArrowRight');assert.equal(await js('player.currentTime'),4);
+  await p.click('#fullscreen');await p.waitForFunction(()=>!!document.fullscreenElement);
+  await keys.press('ArrowRight');assert.equal(await js('player.currentTime'),7);
+  await keys.press('ArrowLeft');assert.equal(await js('player.currentTime'),4);
+  await js("$('prefs').click()");
+  await p.fill('#seekStep','1.5');await p.click('#close');
+  await keys.press('ArrowRight');assert.equal(await js('player.currentTime'),5.5);
+  await js('prefs.rate=.75;applyPrefs()');
+  await keys.down('ArrowRight');await wait(700);
+  assert(await js('!player.paused&&player.playbackRate===3'));
+  await keys.up('ArrowRight');
+  assert(await js('player.paused&&player.playbackRate===.75&&player.currentTime>6.05&&player.currentTime<7.65'));
+  await js('player.currentTime=7;player.muted=false');
+  await keys.down('ArrowLeft');await wait(820);
+  assert(await js('player.paused&&player.muted&&player.currentTime<6.5'));
+  await keys.up('ArrowLeft');
+  assert(await js('player.paused&&!player.muted&&player.currentTime>4.7&&player.currentTime<6'));
+  await js('player.muted=true;run(7)');await wait(200);
+  await keys.down('ArrowLeft');await wait(680);await keys.up('ArrowLeft');await wait(100);
+  assert(await js('!player.paused&&player.playbackRate===.75&&player.muted&&player.currentTime<7'));
+  await keys.down('ArrowRight');await wait(550);await js("window.dispatchEvent(new Event('blur'))");
+  await keys.up('ArrowRight');assert(await js("player.playbackRate===.75&&$('seekFeedback').hidden"));
+  await js('stop();player.currentTime=.5');await keys.press('ArrowLeft');assert.equal(await js('player.currentTime'),0);
+  await js("openWriting($('en'));$('en').value='test';$('en').setSelectionRange(3,3)");
+  await keys.press('ArrowLeft');
+  assert(await js("$('en').selectionStart===2&&player.currentTime===0&&proj.points.length===2"));
+  await p.reload();await p.waitForFunction(()=>ready);
+  assert.equal(await js('prefs.seekStep'),1.5);
+  assert.deepEqual(errors,[]);
+  console.log('PASS fullscreen taps, holds, rate and mute restore, blur, writing, saved step');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

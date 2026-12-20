@@ -10,5 +10,6 @@ WebView2Loader.dll
 engine/worker.py
 engine/waveform.py
 engine/clip.py
+engine/mkv.py
 engine/coast.wav
 engine/coast.png

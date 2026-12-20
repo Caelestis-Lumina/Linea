@@ -6,7 +6,7 @@
 
 | 想用的功能 | 需要准备 |
 | --- | --- |
-| 长片波形、导出视频或音频 | 完成第 1、2 步即可。PyAV 和 imageio-ffmpeg 已列入依赖 |
+| MKV 兼容播放、音轨切换、内封字幕、长片波形、导出视频或音频 | 完成第 1、2 步即可。PyAV 和 imageio-ffmpeg 已列入依赖 |
 | 整片英文识别 | Python 环境和 Whisper 模型，无需 llama.cpp |
 | 已有英文字幕，想看中文参考 | Python 环境、llama.cpp 和 Qwen 模型，可直接翻译 |
 | 完整离线功能 | 按顺序完成第 1 至 5 步。下面的下载脚本默认取齐两份模型 |
@@ -15,7 +15,7 @@
 
 | 用途 | 模型与固定版本 | 本地运行方式 |
 | --- | --- | --- |
-| 英文语音识别 | [Systran/faster-whisper-large-v3](https://huggingface.co/Systran/faster-whisper-large-v3/tree/edaa852ec7e145841d8ffdb056a99866b5f0a478)，主文件约 3.09 GB | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 1.2.1 和 CTranslate2 4.9.4，读取第一条音轨，输出英文及逐词时间 |
+| 英文语音识别 | [Systran/faster-whisper-large-v3](https://huggingface.co/Systran/faster-whisper-large-v3/tree/edaa852ec7e145841d8ffdb056a99866b5f0a478)，主文件约 3.09 GB | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 1.2.1 和 CTranslate2 4.9.4，读取所选音轨，输出英文及逐词时间 |
 | 英译中 | [unsloth/Qwen3-4B-Instruct-2507-GGUF](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9)，`Q4_K_M` 量化，约 2.50 GB | [llama.cpp b13515](https://github.com/ggml-org/llama.cpp/releases/tag/b13515) 运行 `llama-completion.exe`。按需读取目标英文及附近对白，给出一至两条中文参考 |
 
 识别优先使用可用的 NVIDIA CUDA 设备（FP16），也支持 CPU（INT8）。翻译引擎单独选择 Vulkan 或 CPU 版。两种加速方式互相独立，可以用 CPU 识别、用 Vulkan 翻译。翻译模型只读文本，无法看见表情或听见语气。
@@ -78,7 +78,7 @@ $py = '.\local-ai\py\Scripts\python.exe'
 & $py -c "import av, ctranslate2, faster_whisper, imageio_ffmpeg, numpy, requests; print('Imports OK')"
 ```
 
-看到 `No broken requirements found.` 和 `Imports OK` 后继续。若只需波形和截取，重新打开 Linea 即可。
+看到 `No broken requirements found.` 和 `Imports OK` 后继续。若只需 MKV 兼容播放、内封字幕、波形和截取，重新打开 Linea 即可。
 
 ## 3. 安装翻译引擎
 
@@ -133,7 +133,7 @@ local-ai\
 
 ## 5. 验证识别与翻译
 
-**所有安装方式都可通过界面验证。** 重新启动 `Linea.exe`。打开一段有清晰英语对白、第一条音轨为英语的视频，也可以用内置示例。
+**所有安装方式都可通过界面验证。** 重新启动 `Linea.exe`。打开一段有清晰英语对白的视频，或使用内置示例。多音轨 MKV 可点片名选择英语音轨。
 
 1. 在右上角「…」选择「整片英文识别」→「开始识别整片」。若已有缓存，选择「本地识别 · 就绪」→「重新识别整片」可重新计算。
 2. 完成后打开「本地识别 · 就绪」，查看已识别的段数和使用的设备。需要核对全文时，点「导出机器英文 SRT」。内置示例自带字幕，仅看到字幕不足以证明识别引擎已启动。
@@ -158,7 +158,7 @@ local-ai\
 | 下载中断或完整性校验失败 | 确认磁盘空间、网络可访问 Hugging Face 并允许分段下载。中断可直接重试。若反复报 `integrity check failed`，停止下载后只移走报错文件对应的 `.part` 和 `.progress`，再重试 |
 | 显示 CPU 识别 | 检查 NVIDIA 显卡驱动和可用显存。识别在 CUDA 不可用或部分运行错误时会尝试 CPU。排查时可在 PowerShell 设置 `$env:TINGYE_CPU = '1'` 再从该窗口启动 Linea，关闭应用后用 `Remove-Item Env:TINGYE_CPU` 取消。此开关仅影响识别 |
 | 无法生成中文参考 | 确认当前片段有英文，核对 GGUF 文件名和 `llama-completion.exe --version`。若 Vulkan 版无法启动，按第 3 步换用 CPU 版。首次翻译需要加载权重 |
-| 没有识别到英文对白 | 先用示例验证，再检查影片第一条音轨和说话声。已有英文字幕时也可直接用「AI 参考」 |
+| 没有识别到英文对白 | 先用示例验证，再检查所选音轨和说话声。已有英文字幕时也可直接用「AI 参考」 |
 
 ## 缓存与发版
 
